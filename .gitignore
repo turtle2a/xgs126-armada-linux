@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# 2026 turtle2a <354865938+turtle2a@users.noreply.github.com>
+/private*/
+/*no_push*/
+/logs/
+/tests/
+*.log
+*.bak
+__pycache__/
+# build products
+*.ko
+*.o
+*.mod
+*.mod.c
+*.cmd
+Module.symvers
+modules.order
