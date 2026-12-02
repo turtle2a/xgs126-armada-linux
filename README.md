@@ -22,7 +22,8 @@ Tested on one XGS 126 with Debian 13 (kernel 6.12).
 | Driver through DKMS, loaded at boot | Working |
 | Installer | Debian tested; uninstall, dnf and yum not yet tested |
 | SFP ports F1 / F2 | Not working yet |
-| PoE power | Not yet confirmed |
+| PoE ports as LAN or WAN ports | Working (tested so far: PoE 1 as LAN) |
+| Power over Ethernet on the PoE ports | Not yet confirmed |
 
 Open items are in [TODO.md](TODO.md).
 
