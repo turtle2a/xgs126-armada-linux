@@ -5,7 +5,7 @@
 
 Newest entries first. Release-level changes only.
 
-## In progress (not yet released)
+## alpha-1.0 (in progress, not yet released)
 
 - Driver for the Armada NPU, built through DKMS and loaded at boot.
 - Front ports up, LAN bridge with DHCP server, WAN by DHCP, NAT.
