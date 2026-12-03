@@ -13,6 +13,23 @@ Sophos or Marvell. Use it at your own risk.
 For lab testing at present. Do not use it as your only protection on an
 internet connection.
 
+## Hardware Compatibility
+
+| Appliance or family | Status | Notes |
+| --- | --- | --- |
+| XGS 126 | Tested | Debian 13, kernel 6.12: install, front ports, NAT and NPU fast path. SFP ports not working yet. |
+| XGS 126w | Unverified candidate | Wi-Fi variant of the tested model. Not tested. |
+| XGS 136, 136w | Unverified candidates | Same port layout string as the XGS 126. Not tested. |
+| XGS 87, 107, 116, 138 and their w variants | Unverified candidates | Same NPU family, other port layouts: the port roles in the scripts would need changing. |
+| OCTEON TX appliances (XGS 2100 and larger) | Not supported here | Different NPU; see [xgs-octeon-linux](https://github.com/turtle2a/xgs-octeon-linux). |
+
+Do not assume compatibility from the model name. `preflight.sh` checks for
+the Armada NPU (PCI `11ab:7080`) and changes nothing. The Armada appliances
+found in the vendor property spec files are listed in
+[docs/compatible-appliances.md](docs/compatible-appliances.md) and
+[appliances/](appliances/README.md). That list is an inference from spec
+files, not a test result: use it at your own risk.
+
 ## Status
 
 Tested on one XGS 126.
@@ -40,6 +57,27 @@ Tested on one XGS 126.
 Open items are in [TODO.md](TODO.md). Measured results are in the
 [Performance Changelog](PERFORMANCE_CHANGELOG.md); releases are in the
 [Release Changelog](Release_Changelog.md).
+
+## Vulnerabilities
+
+Brief: the driver and scripts were reviewed for security and checked on the
+test appliance. The findings that expose the router or the LAN to the WAN
+are fixed; the remaining ones are listed with their status. Everything
+lives in the [`vulnerabilities/`](vulnerabilities/) tree.
+
+| Area | Where |
+| --- | --- |
+| Risks, corrections and status (A1 to A17) | [vulnerabilities/docs/vulnerability-mitigation.md](vulnerabilities/docs/vulnerability-mitigation.md) |
+| Read-only check script | `vulnerabilities/scripts/xgs126-vuln-check.sh` |
+
+| Risk | Status |
+| --- | --- |
+| WAN reaching the router or the LAN (A1, A2) | Fixed: WAN firewall, on by default. Not yet probed from a WAN-side host |
+| NPU able to reach all host memory (A3) | Fixed: boot without `iommu=pt` |
+| Boot script loading a driver from a home folder (A6) | Fixed |
+| Driver hardening against a compromised NPU (A4, A5, A7) and two rare driver faults (A16, A17) | Open, planned for the next driver build |
+| IPv6 on the WAN ports (A8), accelerated flows after a rule change (A9), update script trust (A10) | Open |
+| ssh password logins, CPU mitigation boot options (A13 to A15) | Open: operator settings |
 
 ## Install
 
@@ -81,12 +119,14 @@ again see [Uninstall](uninstall_readme.md).
 
 | Folder | Contents |
 | --- | --- |
-| `docs/` | Requirements, boot loader, updates |
+| `docs/` | Requirements, boot loader, updates, compatible appliances |
+| `appliances/` | One page per Armada appliance model |
 | `Network and Ports/` | Port layout and network schematic |
 | `driver/` | NPU driver source (built by DKMS) |
+| `scripts/` | [Scripts overview, and the optional scripts](scripts/README.md) to switch DHCP, NAT or the firewall off and set the network up yourself |
 | `scripts/mv7080/` | Boot scripts and [optional scripts](scripts/mv7080/README.md) |
 | `scripts/tests/` | [Test scripts](scripts/tests/README.md) |
-| `vulnerabilities/` | Security check script |
+| `vulnerabilities/` | Vulnerability table and check script |
 
 ## Licence
 
