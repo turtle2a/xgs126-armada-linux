@@ -7,6 +7,22 @@ For the XGS 126 (Armada NPU, PCI `11ab:7080`). Tested on Debian 13.
 
 ## Before you start
 
+**Mandatory, before anything else:**
+
+- A compatible USB Ethernet adapter (ASIX AX88772A as tested, Netgear, or
+  any other adapter supported by Linux / Debian) to connect the appliance
+  to your LAN switch; see the
+  [Network Schematic](../Network%20and%20Ports/Network%20Schematic%20Readme.md).
+- Linux installed on the drive in a donor PC, with the adapter set up
+  there: see [Boot Loader Requirements](boot-loader-requirements.md). The
+  drive can be the appliance's NVMe drive in a USB holder, or a USB stick.
+  The appliance has no video output and installing over the serial console
+  alone has not worked, so this cannot be skipped.
+
+Nothing works without these two.
+
+The details:
+
 - A USB Ethernet adapter: the only network port that works before the driver
   is installed. Keep it for management afterwards.
 
@@ -33,7 +49,11 @@ For the XGS 126 (Armada NPU, PCI `11ab:7080`). Tested on Debian 13.
 - Internet access for the packages, through the USB Ethernet adapter.
   Configure the adapter fully (address, gateway and DNS) on the donor PC,
   with the adapter plugged into it, before the drive goes into the
-  appliance. The installer downloads packages and `git clone` fetches the
+  appliance. Recommended: set the address, gateway and DNS manually (fixed,
+  not DHCP), so it also works on a
+  network without a DHCP server and stays reachable as a failsafe. Check on
+  the donor PC that SSH (and XRDP, if you use it) work over the adapter
+  before you move the drive. The installer downloads packages and `git clone` fetches the
   project, so both need a working internet connection on the adapter, with
   name resolution. Check on the appliance before installing:
 

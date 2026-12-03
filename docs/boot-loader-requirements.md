@@ -17,10 +17,14 @@ appliance, set the serial console in `/etc/default/grub` and run
     GRUB_TERMINAL="console serial"
     GRUB_SERIAL_COMMAND="serial --speed=115200 --unit=0 --word=8 --parity=no --stop=1"
 
-Also install and enable `openssh-server`, and set up the USB Ethernet
-adapter (address, gateway, DNS) while it is plugged into the donor PC, so
-the appliance can be reached and has internet access over it from the first
-boot. Bind those settings to the adapter's hardware (MAC) address.
+Also install and enable `openssh-server` (and XRDP if you want a remote
+desktop), and set up the USB Ethernet adapter while it is plugged into the
+donor PC, so the appliance can be reached and has internet access over it
+from the first boot. Recommended: a manual (fixed) address, gateway and DNS
+instead of DHCP; it then works without a DHCP server on your network and
+stays reachable as a failsafe. Bind those settings to the adapter's hardware
+(MAC) address. Check that SSH and XRDP work over the adapter on the donor PC
+before moving the drive to its USB NVMe holder or back into the appliance.
 
 Do not add `iommu=pt` to the kernel options: without it the IOMMU limits the
 NPU to the memory the driver gives it. Tested with `amd_iommu=on`.

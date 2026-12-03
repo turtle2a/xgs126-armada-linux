@@ -9,8 +9,23 @@ Read first, in this order:
 
 1. [Boot Loader Requirements](docs/boot-loader-requirements.md): getting Linux
    onto the appliance and the serial console.
+
+   **Note, mandatory:** two things are required before anything else.
+   - A compatible USB Ethernet adapter (ASIX AX88772A as tested, Netgear,
+     or any other adapter supported by Linux / Debian) to connect the
+     appliance to your LAN switch; see the
+     [Network Schematic](Network%20and%20Ports/Network%20Schematic%20Readme.md).
+   - Linux installed on the drive in a donor PC, with the adapter set up
+     there. The drive can be the appliance's NVMe drive in a USB holder, or
+     a USB stick. The appliance has no video output and installing over
+     the serial console alone has not worked, so this cannot be skipped.
+
+   Nothing works without these two.
+
 2. [Install Requirements](docs/install-requirements.md): what you need,
-   including the USB Ethernet adapter with working internet access.
+   including the USB Ethernet adapter with working internet access. Set the
+   adapter up on the donor PC with a manually set address, gateway and
+   DNS, and check SSH (and XRDP) there before moving the drive.
 3. [Network Schematic](Network%20and%20Ports/Network%20Schematic%20Readme.md)
    and [Port Layout](Network%20and%20Ports/Port%20Layout.md).
 

@@ -25,9 +25,13 @@ and the steps. The ports are listed in [Port Layout](Port%20Layout.md).
 ```
 
 - Set up the USB Ethernet adapter on the donor PC after installing Linux
-  there: give it its address, gateway and DNS before the drive is moved to
-  the appliance. The drive can be the appliance's own NVMe drive, a USB
-  stick or another drive.
+  there, before the drive is moved to the appliance. Recommended: give it a
+  manual (fixed) address, gateway and DNS, not DHCP. It then works on a
+  network without a DHCP server and stays reachable as a failsafe. The
+  drive can be the appliance's own NVMe drive, a USB stick or another drive.
+- Still on the donor PC, check that SSH works over the adapter, and XRDP if
+  you use a remote desktop. Only then move the drive to its USB NVMe holder
+  or back into the appliance.
 - During development the NVMe drive of the XGS 126 was taken out, put in a
   USB NVMe holder and plugged into the rear USB port; the USB Ethernet
   adapter was plugged into the front USB port.
