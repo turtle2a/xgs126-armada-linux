@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux driver and installer for the XGS 126 Armada NPU appliance | xgs126-armada-linux</title>
+<meta name="description" content="Open-source Linux driver (DKMS), installer and router scripts for the XGS 126 network appliance with the Marvell Armada NPU: front ports, LAN bridge, DHCP, NAT, WAN firewall and NPU fast path. Validated on Debian 13.">
+<link rel="canonical" href="https://turtle2a.github.io/xgs126-armada-linux/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Linux driver and installer for the XGS 126 Armada NPU appliance">
+<meta property="og:description" content="Open-source Linux driver, DKMS package, installer and router scripts for the XGS 126 (Marvell Armada NPU). Validated on Debian 13.">
+<meta property="og:url" content="https://turtle2a.github.io/xgs126-armada-linux/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "xgs126-armada-linux",
+  "description": "Linux driver, DKMS configuration, installer and router scripts for the XGS 126 network appliance (Marvell Armada NPU).",
+  "codeRepository": "https://github.com/turtle2a/xgs126-armada-linux",
+  "programmingLanguage": ["C", "Shell"],
+  "license": "https://spdx.org/licenses/GPL-2.0-only.html",
+  "runtimePlatform": "Linux"
+}
+</script>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1b1f23}
+h1{font-size:1.7rem;line-height:1.25}h2{margin-top:2rem;font-size:1.2rem}
+a{color:#0b5fd6}code,pre{background:#f3f4f6;border-radius:4px}code{padding:.1rem .3rem}
+pre{padding:.8rem;overflow:auto}table{border-collapse:collapse;width:100%}
+th,td{border:1px solid #d0d7de;padding:.4rem .6rem;text-align:left}
+.note{border-left:4px solid #d4a72c;background:#fff8e1;padding:.6rem 1rem}
+</style>
+</head>
+<body>
+<header>
+<h1>Linux driver and installer for the XGS 126 Armada NPU appliance</h1>
+<p>Run a standard Linux distribution on the XGS 126 network appliance, with its front ports and its
+network processor in use. The project provides the Linux driver for the Marvell <strong>Armada</strong>
+NPU (DKMS), an installer and uninstaller, and the scripts that make the box a router.</p>
+<p><a href="https://github.com/turtle2a/xgs126-armada-linux">Source on GitHub</a> &middot; GPL-2.0 &middot;
+alpha-1.0, work in progress, for lab testing at present</p>
+</header>
+<main>
+<h2>What it does</h2>
+<ul>
+<li>Builds and loads the driver with DKMS, so it follows kernel updates.</li>
+<li>Brings up the front ports as network interfaces (<code>mvp</code> ports).</li>
+<li>LAN bridge with a DHCP server, WAN port by DHCP, NAT, and a WAN firewall that is on by default.</li>
+<li>Firewall acceleration: the NPU forwards established flows itself (fast path).</li>
+<li>Optional scripts to switch DHCP, NAT, the firewall or acceleration off and set the network up yourself.</li>
+</ul>
+
+<h2>Measured</h2>
+<p>942 Mbit/s in iperf3 over 1 Gb ports with no retransmits, while 2 packets in 20 seconds passed through
+Linux and the host CPU stayed idle. Details:
+<a href="https://github.com/turtle2a/xgs126-armada-linux/blob/main/PERFORMANCE_CHANGELOG.md">performance changelog</a>.</p>
+
+<h2>Supported hardware</h2>
+<div class="note"><strong>Disclaimer.</strong> Only one appliance is tested: an XGS 126 (Armada NPU).
+Other models are inferences from vendor spec files, not test results. Test at your own risk and do not
+install on hardware you cannot recover. This project is not affiliated with or endorsed by any
+appliance vendor.</div>
+<table>
+<tr><th>Family</th><th>Status</th></tr>
+<tr><td>XGS 126 (Armada)</td><td>Tested, Debian 13</td></tr>
+<tr><td>XGS 126w, 136, 136w</td><td>Unverified candidates</td></tr>
+<tr><td>Other Armada models (XGS 87, 107, 116, 138)</td><td>Unknown, other port layouts</td></tr>
+<tr><td>OCTEON TX models (XGS 2100 and larger)</td><td>Not supported here; see
+<a href="https://github.com/turtle2a/xgs-octeon-linux">xgs-octeon-linux</a></td></tr>
+</table>
+<p>The full list is in
+<a href="https://github.com/turtle2a/xgs126-armada-linux/blob/main/docs/compatible-appliances.md">compatible appliances</a>.
+SFP ports are not working yet; power over Ethernet is not yet confirmed.</p>
+
+<h2>Quick start</h2>
+<p>Two things are mandatory first: a USB Ethernet adapter, and Linux installed on the drive in a donor PC.
+Read the
+<a href="https://github.com/turtle2a/xgs126-armada-linux/blob/main/README.md">README</a>, the
+<a href="https://github.com/turtle2a/xgs126-armada-linux/blob/main/docs/boot-loader-requirements.md">boot loader requirements</a>
+and the
+<a href="https://github.com/turtle2a/xgs126-armada-linux/blob/main/docs/install-requirements.md">install requirements</a>.</p>
+<pre>git clone https://github.com/turtle2a/xgs126-armada-linux.git
+cd xgs126-armada-linux
+sudo /bin/sh preflight.sh
+sudo /bin/sh install.sh</pre>
+<p>Then power the appliance fully off and on.</p>
+
+<h2>Security</h2>
+<p>A risk table with fixes and open items:
+<a href="https://github.com/turtle2a/xgs126-armada-linux/blob/main/vulnerabilities/docs/vulnerability-mitigation.md">vulnerability mitigation</a>.</p>
+
+<h2>Contribute</h2>
+<p>Test results on other appliances are the most useful contribution. Open an issue or pull request on
+<a href="https://github.com/turtle2a/xgs126-armada-linux">GitHub</a>.</p>
+</main>
+</body>
+</html>
