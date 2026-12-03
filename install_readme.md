@@ -3,26 +3,25 @@
 <!-- 2026 turtle2a <354865938+turtle2a@users.noreply.github.com> -->
 # Install
 
-> **Known issue (alpha):** the installer does not yet set up DNS for the appliance itself. Once the USB
-> Ethernet adapter is unplugged, the appliance reaches the internet by address but cannot resolve names.
-> Until the fix is released, set a DNS server by hand on the appliance (any server of your choice):
+> **DNS for LAN hosts: solved (3 Dec).** The LAN DHCP server hands out two DNS servers (`9.9.9.9` and
+> `64.6.64.6`) with each lease. To use others, see
+> [Changing the DNS servers for LAN hosts](install_readme.md#changing-the-dns-servers-for-lan-hosts).
+> An install made before 3 Dec gets this with the update script, in the project folder (a git clone):
+>
+> ```
+> sudo /bin/sh xgs-repo-update.sh
+> ```
+>
+> **Still open (alpha): DNS for the appliance itself.** Once the USB Ethernet adapter is unplugged, the
+> appliance reaches the internet by address but cannot resolve names (its own updates, `git`). Until the
+> built-in resolver is released, set a DNS server by hand on the appliance (any server of your choice):
 >
 > ```
 > sudo /bin/sh -c 'echo "nameserver 9.9.9.9" > /etc/resolv.conf'
 > ```
 >
 > This lasts until the next start-up; repeat it then, or keep a DNS server set in the USB adapter's
-> connection profile. A built-in resolver is being tested.
->
-> LAN hosts: fixed on 3 Dec. The LAN DHCP server now hands out two DNS servers (`9.9.9.9` and `64.6.64.6`);
-> change `"domain-name-servers"` in `/etc/kea/kea-dhcp4.conf` if you prefer others. An install made before
-> that gets it with the update script, in the project folder (a git clone), after the command above:
->
-> ```
-> sudo /bin/sh xgs-repo-update.sh
-> ```
->
-> `/bin/sh xgs-repo-update.sh --check` shows what is new and changes nothing. See [Updates](docs/updates.md).
+> connection profile. See also [Updates](docs/updates.md).
 
 For the XGS 126 (Armada NPU, PCI `11ab:7080`). Validated on Debian 13.
 
