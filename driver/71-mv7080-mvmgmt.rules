@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# 2026 turtle2a <354865938+turtle2a@users.noreply.github.com>
+# Pin the mv7080 mvmgmt control-plane netdev to a stable name, overriding
+# systemd's predictable-naming (enpXsY) for this interface only.
+SUBSYSTEM=="net", DRIVERS=="mv7080", NAME="mvmgmt0"

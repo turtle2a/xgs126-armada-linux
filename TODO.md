@@ -26,11 +26,24 @@ Status: not working yet. Parked until 1 Gb optics are available.
 - [ ] Power delivery with a cable-powered device: not yet confirmed.
 - [ ] No power control or readout in the driver.
 
+## 4G/LTE modem and Wi-Fi (aux bay slot, SIM holder)
+
+- 4G/LTE modem: Sierra Wireless AirPrime MC7455 (USB `1199:9071`). Debian 13
+  supports it with the mainline driver `qmi_wwan` (two `wwp...` interfaces,
+  `/dev/cdc-wdm*`). Not tested with a SIM and not set up by this project.
+- Wi-Fi: no Wi-Fi device is seen by Linux on the test unit.
+- [ ] 4G/LTE as a WAN connection with a SIM (ModemManager), and firewall
+      rules for it: the WAN firewall of this project covers `mvp` ports only.
+- [ ] Wi-Fi: find out whether a module is fitted and which.
+
 ## Installer and optional scripts
 
-- Install on Debian 13: passed, including a full power-off boot.
-- [ ] `uninstall.sh`, then a clean install: not yet run.
+- Debian 13: install, `uninstall.sh`, `uninstall.sh --remove-all` and a clean
+  install passed, each with a full power-off boot.
+- `mvp-port-role.sh`: `status` and the LAN role passed (PoE 1).
+- [ ] Linux Mint 22.3: retest (NetworkManager and Kea 2.4).
 - [ ] dnf and yum: not yet run on hardware.
-- [ ] `mvp-port-role.sh`, `mvp-nat-ctl.sh`, `xgs-repo-update.sh`: not yet run
-      on hardware.
+- [ ] `mvp-port-role.sh` WAN and NAT roles, `mvp-nat-ctl.sh`,
+      `xgs-repo-update.sh`: not yet run on hardware.
+- [ ] WAN firewall: probe from a host on the WAN side.
 - [ ] Acceleration with a WAN port other than Port 10.

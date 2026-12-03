@@ -1,0 +1,185 @@
+<!-- SPDX-License-Identifier: GPL-2.0 -->
+<!-- -->
+<!-- 2026 turtle2a <354865938+turtle2a@users.noreply.github.com> -->
+# Install Requirements
+
+For the XGS 126 (Armada NPU, PCI `11ab:7080`). Tested on Debian 13.
+
+## Before you start
+
+- A USB Ethernet adapter: the only network port that works before the driver
+  is installed. Keep it for management afterwards.
+
+  | | |
+  | --- | --- |
+  | Adapter used for all testing | ASIX AX88772A chipset, USB 2.0, 100 Mbit/s |
+  | USB ID | `0b95:772a` |
+  | Linux driver | `asix` (in the mainline kernel, nothing to install) |
+
+  On Linux the chipset matters little: any adapter with a driver in the
+  mainline kernel should work, including the common ASIX and Realtek based
+  ones sold under other brand names. Only the adapter above is tested. To
+  see what an adapter is, plug it into the donor PC and run `lsusb`.
+
+  **Hint:** an adapter with the AX88772A chipset is the safe choice. On
+  Linux others should work too, but if you later run another system on this
+  appliance, such as pfSense or FreeBSD, the chipset decides whether the
+  adapter works at all: far fewer are supported there. The AX88772A has
+  been used on pfSense for years (FreeBSD driver `axe`).
+- A serial console cable and a terminal program (PuTTY, minicom, screen)
+  with two profiles: 38400 8N1 for the appliance BIOS, 115200 8N1 for Linux.
+  No flow control.
+- A donor PC (any x86-64 machine with a screen) or a USB stick.
+- Internet access for the packages, through the USB Ethernet adapter.
+  Configure the adapter fully (address, gateway and DNS) on the donor PC,
+  with the adapter plugged into it, before the drive goes into the
+  appliance. The installer downloads packages and `git clone` fetches the
+  project, so both need a working internet connection on the adapter, with
+  name resolution. Check on the appliance before installing:
+
+      ping -c 2 github.com
+
+## 0. Get Linux onto the appliance (mandatory)
+
+The XGS 126 has no video output. Linux is installed with a donor PC or a USB
+stick, and the serial console must be set in GRUB first: see
+[Boot Loader Requirements](boot-loader-requirements.md). Do that before
+anything below.
+
+## 1. Packages
+
+`install.sh` installs these itself. To install them by hand instead:
+
+Debian, Ubuntu, Mint:
+
+    sudo apt-get update
+    sudo apt-get install -y dkms build-essential linux-headers-$(uname -r) kmod \
+        iproute2 procps busybox ethtool pciutils iptables nftables \
+        kea-dhcp4-server git gh curl tcpdump iperf3 net-tools bridge-utils
+
+Fedora, RHEL type (dkms comes from EPEL on RHEL):
+
+    sudo dnf install -y dkms gcc make binutils kernel-devel-$(uname -r) kmod \
+        iproute iproute-tc procps-ng busybox ethtool pciutils iptables nftables \
+        kea git gh curl tcpdump iperf3 net-tools bridge-utils
+
+## 2. Install
+
+    git clone https://github.com/turtle2a/xgs126-armada-linux.git
+    cd xgs126-armada-linux
+    sudo /bin/sh preflight.sh
+    sudo /bin/sh install.sh
+
+`preflight.sh` only checks the hardware and changes nothing.
+Options of `install.sh`:
+
+| Option | Meaning |
+| --- | --- |
+| `--replace-managed` | Replace installed files that differ (old ones are kept in `/var/backups/xgs126-linux`). |
+| `--no-dhcp` | Leave the LAN DHCP server alone. |
+
+If `install.sh` stops with `installed file(s) differ from this folder`, it has
+changed nothing. It found files from an earlier install, or ones placed by
+hand, that are not the same as in this folder, and lists them. Run it again
+with the switch:
+
+    sudo /bin/sh install.sh --replace-managed
+
+The old files are kept in `/var/backups/xgs126-linux`. This can also happen
+after an uninstall, because `uninstall.sh` leaves files it did not recognise.
+
+## 3. Power off and on
+
+The driver loads at the next full power-off and power-on; a reboot is not
+enough. Then check:
+
+    sudo /bin/sh /usr/local/xgs126/linux/scripts/mv7080/accel.sh show
+
+## Ports after install
+
+| Port | Role |
+| --- | --- |
+| Port 1 | Management, fixed address, no DHCP |
+| Ports 2 to 8 | LAN bridge `10.4.4.10/28`, DHCP served |
+| Port 10 | WAN, address by DHCP, NAT |
+| Port 9 | Second WAN, address by DHCP |
+| Ports 11, 12 (PoE), F1, F2 | Up, no role until set |
+
+The full table with the Linux names, the firewall and where each setting
+lives is in [Port Layout](../Network%20and%20Ports/Port%20Layout.md); the recommended wiring is in
+[Network Schematic](../Network%20and%20Ports/Network%20Schematic%20Readme.md).
+
+To change roles, NAT or DHCP see
+[scripts/mv7080/README.md](../scripts/mv7080/README.md). Settings are in
+`/etc/xgs-mv7080.conf`.
+
+If you configure a port by hand (role `manual`, or the USB Ethernet adapter)
+in NetworkManager or another tool, bind the settings to the port's permanent
+hardware (MAC) address, not to its name. The settings then stay with the port
+if a name ever changes. Each port's address is shown by `ip -br link`.
+
+On systems with NetworkManager the installer adds
+`/etc/NetworkManager/conf.d/zz-unmanaged-mv7080.conf`, which tells it to leave
+the `mvp` ports alone. It takes effect at the next start-up. Without it (seen
+on Linux Mint 22.3) NetworkManager takes a LAN port out of the bridge as soon
+as a cable is plugged in, and the host on that port gets no address. Do not
+create NetworkManager profiles for `mvp` ports, and do not save the `br-lan`
+entry shown in its connection editor.
+
+## Re-install
+
+To install again over an existing install, for example after copying newer
+files into the folder:
+
+    sudo /bin/sh install.sh --replace-managed
+
+No uninstall is needed first. Only files that changed are replaced; the old
+ones are kept in `/var/backups/xgs126-linux`. Packages and the driver are
+left alone unless they changed. Nothing that is running is interrupted. If
+the driver or the boot scripts changed, power the appliance fully off and on
+afterwards.
+
+Without `--replace-managed` the installer lists the files that differ and
+changes nothing.
+
+## Update
+
+If the folder is a git clone, this fetches the new version from GitHub and
+re-installs only when installed files changed:
+
+    sudo /bin/sh xgs-repo-update.sh
+
+`/bin/sh xgs-repo-update.sh --check` only reports what is new.
+
+If you copied the files by hand instead, copy the new ones over the old and
+run the re-install command above:
+
+    sudo /bin/sh install.sh --replace-managed
+
+Either way it says whether a full power-off is needed.
+
+More detail, including kernel updates: [Updates](updates.md).
+
+## Uninstall
+
+In brief here; the full list is in [Uninstall](../uninstall_readme.md).
+
+    sudo /bin/sh uninstall.sh
+
+The driver and ports keep running until the next power-off. Packages and
+`/etc/xgs-mv7080.conf` are left in place.
+Files that differ from this folder are left as well, and the uninstaller
+lists them under `still present under /usr/local/xgs126/linux`. To remove
+those too, for a clean start:
+
+    sudo /bin/sh uninstall.sh --remove-all
+
+Copies are kept in `/var/backups/xgs126-linux`. Without this switch, a later
+install needs `--replace-managed` (see Install).
+
+## Do not change
+
+Leave the `mvmgmt0` interface and its NetworkManager handling alone. Changing
+them can take down the USB Ethernet adapter, and recovery then needs the
+serial console. The boot message `99-unmanaged-mvmgmt.conf not found` is
+harmless.

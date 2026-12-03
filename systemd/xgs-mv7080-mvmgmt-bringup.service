@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# 2026 turtle2a <354865938+turtle2a@users.noreply.github.com>
+# Loads mv7080_probe and brings up mvmgmt0 (IPv6 link-local control plane
+# only). No sysfs state attributes exist on this driver (ring arming and
+# the pattern-detect handshake are internal to .probe()), so this unit is
+# intentionally simpler than its octep counterpart: no rpc_allow_write,
+# no port-setup/offload-enable chaining -- mv7080 has no data-path/offload
+# facility implemented yet.
+#
+# Pattern-detect is one-shot per real power-cycle; a reload after mvmgmt0
+# has already come up this boot will just wait (harmlessly) on the
+# driver's internal 5s retry warnings. TimeoutStartSec below is generous
+# to cover that wait, not because start-up normally takes this long.
+[Unit]
+Description=Load MV7080 and bring up MVMGMT control-plane link
+After=systemd-modules-load.service systemd-udev-settle.service
+Wants=systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/xgs126/linux/scripts/mv7080/mvmgmt-bringup.sh
+TimeoutStartSec=10min
+Restart=on-failure
+RestartSec=30s
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

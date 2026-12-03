@@ -13,6 +13,10 @@ Newest first. One line per change.
 - `install.sh` and `uninstall.sh` for apt, dnf and yum.
 - Optional scripts: DHCP on/off, NAT on/off, port roles, acceleration on/off.
 - `xgs-repo-update.sh` to update from GitHub.
+- WAN firewall on every WAN port, on by default, with an off switch.
+- `uninstall.sh --remove-all` for a clean start before a new install.
+- Documents: install and boot loader requirements, port layout, network schematic.
+- Validated on Debian 13; Linux Mint 22.3 in test.
 - PoE ports usable as LAN or WAN ports (tested so far: PoE 1 as LAN).
 - Not yet confirmed: power over Ethernet on the PoE ports.
 - Not working yet: SFP ports.

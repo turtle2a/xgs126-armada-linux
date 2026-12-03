@@ -10,9 +10,18 @@ an installer and the scripts to run the box as a router.
 This is an independent project. It is not affiliated with or supported by
 Sophos or Marvell. Use it at your own risk.
 
+For lab testing at present. Do not use it as your only protection on an
+internet connection.
+
 ## Status
 
-Tested on one XGS 126 with Debian 13 (kernel 6.12).
+Tested on one XGS 126.
+
+| System | State |
+| --- | --- |
+| Debian 13 (kernel 6.12) | Validated: clean install, uninstall and re-install |
+| Linux Mint 22.3 (kernel 7.0) | Not yet validated (in test) |
+| Fedora and others using dnf or yum | Not yet tested |
 
 | Item | State |
 | --- | --- |
@@ -20,17 +29,49 @@ Tested on one XGS 126 with Debian 13 (kernel 6.12).
 | LAN bridge with DHCP server, WAN by DHCP, NAT | Working |
 | Firewall acceleration (NPU fast path) | Working: about 930 Mbit/s in iperf3 with almost no host CPU |
 | Driver through DKMS, loaded at boot | Working |
-| Installer | Debian tested; uninstall, dnf and yum not yet tested |
+| Installer and uninstaller | Debian tested; dnf and yum not yet tested |
+| WAN firewall, on by default | Working; not yet probed from an outside host |
 | SFP ports F1 / F2 | Not working yet |
 | PoE ports as LAN or WAN ports | Working (tested so far: PoE 1 as LAN) |
 | Power over Ethernet on the PoE ports | Not yet confirmed |
+| 4G/LTE modem in the aux bay (Sierra Wireless MC7455) | Supported by the host system: Debian 13 loads its driver (`qmi_wwan`) and the interfaces appear. Yours to configure; not tested with a SIM |
+| Wi-Fi | No device seen on the test unit |
 
 Open items are in [TODO.md](TODO.md).
 
-## Code
+## Install
 
-The driver, installer and scripts are being tidied and will be published
-here. Install instructions will follow with them.
+Read these in order before you start:
+
+1. [Boot Loader Requirements](docs/boot-loader-requirements.md): getting
+   Linux onto the appliance, serial console.
+2. [Install Requirements](docs/install-requirements.md): what you need
+   (including the USB Ethernet adapter), install, re-install, update,
+   uninstall.
+3. [Network Schematic](Network%20and%20Ports/Network%20Schematic%20Readme.md)
+   and [Port Layout](Network%20and%20Ports/Port%20Layout.md): wiring, port
+   roles, firewall, where the settings are.
+
+In short, on the appliance:
+
+    git clone https://github.com/turtle2a/xgs126-armada-linux.git
+    cd xgs126-armada-linux
+    sudo /bin/sh preflight.sh
+    sudo /bin/sh install.sh
+
+Then power the appliance fully off and on.
+
+The steps and options are in [Install](install_readme.md); to remove it
+again see [Uninstall](uninstall_readme.md).
+
+| Folder | Contents |
+| --- | --- |
+| `docs/` | Requirements, boot loader, updates |
+| `Network and Ports/` | Port layout and network schematic |
+| `driver/` | NPU driver source (built by DKMS) |
+| `scripts/mv7080/` | Boot scripts and [optional scripts](scripts/mv7080/README.md) |
+| `scripts/tests/` | [Test scripts](scripts/tests/README.md) |
+| `vulnerabilities/` | Security check script |
 
 ## Licence
 

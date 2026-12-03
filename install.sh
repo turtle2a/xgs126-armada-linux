@@ -1,0 +1,383 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+#
+# 2026 turtle2a <354865938+turtle2a@users.noreply.github.com>
+#
+# XGS126 (Armada NPU, PCI 11ab:7080) Linux installer: required packages (apt, dnf
+# or yum), the mv7080_probe driver through DKMS, the boot unit, the front-port
+# scripts and the LAN DHCP server (Kea).
+#
+# Usage: sudo /bin/sh install.sh [--replace-managed] [--no-dhcp]
+#   --replace-managed  replace installed files that differ from this folder
+#                      (the old ones are kept under /var/backups/xgs126-linux)
+#   --no-dhcp          leave the LAN DHCP server (Kea) alone
+# Undo:  sudo /bin/sh uninstall.sh
+#
+# Packages installed when missing (names for apt; dnf and yum use their own):
+#   dkms build-essential linux-headers-<running kernel> kmod      (required)
+#   iproute2 procps busybox ethtool pciutils iptables nftables
+#   kea-dhcp4-server git gh curl tcpdump iperf3 net-tools bridge-utils
+# The same list as command lines is in docs/install-requirements.md.
+#
+# Nothing that is running is unloaded or restarted, apart from the LAN DHCP server
+# when its configuration changes. The driver is first loaded at the next full
+# power-off and power-on. NetworkManager and the USB Ethernet adapter are never
+# touched. Check the hardware first with: sudo /bin/sh preflight.sh
+set -eu
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+XGS_ROOT=/usr/local/xgs126/linux
+UNIT=xgs-mv7080-mvmgmt-bringup.service
+UNIT_DST=/etc/systemd/system/$UNIT
+UDEV_RULE=71-mv7080-mvmgmt.rules
+NM_CONF=zz-unmanaged-mv7080.conf
+# name used by earlier revisions of this installer; read too early on Mint/Ubuntu
+NM_CONF_OLD=/etc/NetworkManager/conf.d/99-unmanaged-mv7080.conf
+OPTS_DROPIN=/etc/systemd/system/$UNIT.d/opts.conf
+MODPROBE_CONF=/etc/modprobe.d/mv7080.conf
+DISABLE_CONF=/etc/modprobe.d/mv7080-disable.conf
+KEA_CONF=/etc/kea/kea-dhcp4.conf
+BACKUP_ROOT=/var/backups/xgs126-linux
+# the same default as scripts/mv7080/mv7080-dkms-install.sh
+DEFAULT_OPTS="mgmt_cmd_test=1 mgmt_init_test=3 nwa_cmd_test=1 nwa_netdev=1 nwa_features=1 rx_queues=4"
+MV_SCRIPTS="mvmgmt-bringup.sh mvp-bringup.sh mvp-udhcpc.sh mvp-nat.sh kea-lan-install.sh kea-lan-ctl.sh accel.sh mv7080-module-ctl.sh mv7080-dkms-install.sh mv7080-dkms-remove.sh mvp-nat-ctl.sh mvp-port-role.sh mvp-wan-fw.sh"
+KVER=$(uname -r)
+KDIR=/lib/modules/$KVER/build
+STAMP=$(date +%Y%m%d-%H%M%S)
+REPLACE_MANAGED=0
+LAN_DHCP=1
+STEP_NO=0
+STEP_TOTAL=6
+WARNINGS=0
+APT_UPDATED=0
+
+say() { echo "xgs126-install: $*"; }
+warn() { echo "xgs126-install: WARNING: $*" >&2; WARNINGS=$((WARNINGS + 1)); }
+fail() { echo "xgs126-install: ERROR: $*" >&2; exit 1; }
+step() {
+	STEP_NO=$((STEP_NO + 1))
+	echo ""
+	echo "xgs126-install: [$STEP_NO/$STEP_TOTAL] $* ($(date +%H:%M:%S))"
+}
+have() { command -v "$1" >/dev/null 2>&1; }
+
+for arg in "$@"; do
+	case $arg in
+	--replace-managed) REPLACE_MANAGED=1 ;;
+	--no-dhcp) LAN_DHCP=0 ;;
+	*) echo "usage: $0 [--replace-managed] [--no-dhcp]" >&2; exit 64 ;;
+	esac
+done
+
+# src (in this folder), destination, mode
+manifest() {
+	for f in install.sh uninstall.sh preflight.sh; do echo "$f $XGS_ROOT/$f 0755"; done
+	for f in Makefile mv7080_probe.c dkms.conf; do echo "driver/$f $XGS_ROOT/driver/$f 0644"; done
+	for f in $MV_SCRIPTS; do echo "scripts/mv7080/$f $XGS_ROOT/scripts/mv7080/$f 0755"; done
+	echo "scripts/mv7080/kea-dhcp4-lan.conf $XGS_ROOT/scripts/mv7080/kea-dhcp4-lan.conf 0644"
+	echo "scripts/npuctl/mvmgmt-link.sh $XGS_ROOT/scripts/npuctl/mvmgmt-link.sh 0755"
+	# kept next to accel.sh, which looks for mvp-path-check.sh there first
+	echo "scripts/tests/mvp-path-check.sh $XGS_ROOT/scripts/mv7080/mvp-path-check.sh 0755"
+	echo "scripts/tests/mvp-accel-compare.sh $XGS_ROOT/scripts/mv7080/mvp-accel-compare.sh 0755"
+	echo "systemd/$UNIT $XGS_ROOT/systemd/$UNIT 0644"
+	echo "systemd/$UNIT $UNIT_DST 0644"
+	# keeps the name mvmgmt0, which the boot script waits for; without it some
+	# distributions rename the control interface (enp1s0) and nothing starts
+	echo "driver/$UDEV_RULE /etc/udev/rules.d/$UDEV_RULE 0644"
+	# only where NetworkManager is installed: without it NetworkManager takes
+	# the LAN ports out of the bridge and runs its own DHCP on the WAN port
+	[ -d /etc/NetworkManager/conf.d ] &&
+		echo "scripts/npuctl/$NM_CONF /etc/NetworkManager/conf.d/$NM_CONF 0644"
+	return 0
+}
+
+have_npu() {
+	for d in /sys/bus/pci/devices/*; do
+		[ -r "$d/vendor" ] && [ -r "$d/device" ] || continue
+		if [ "$(cat "$d/vendor")" = 0x11ab ] && [ "$(cat "$d/device")" = 0x7080 ]; then
+			return 0
+		fi
+	done
+	return 1
+}
+
+# module options the boot unit passes to the driver
+unit_opts() {
+	systemctl show "$UNIT" -p Environment 2>/dev/null |
+		sed -n 's/.*MV7080_INSMOD_OPTS=\([^"]*\).*/\1/p'
+}
+
+kea_unit() {
+	for u in kea-dhcp4-server kea-dhcp4; do	# Debian/Ubuntu, Fedora/RHEL
+		if systemctl cat "$u.service" >/dev/null 2>&1; then echo "$u"; return 0; fi
+	done
+	return 0
+}
+
+pkg_install() {
+	if [ "$PM_KIND" = apt ]; then
+		if [ "$APT_UPDATED" = 0 ]; then
+			APT_UPDATED=1
+			"$PM" update -q || say "apt-get update failed (continuing with the lists already present)"
+		fi
+		DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a "$PM" install -y --no-install-recommends \
+			-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
+	else
+		"$PM" install -y "$@"
+	fi
+}
+
+PKGS=
+add() { case " $PKGS " in *" $1 "*) ;; *) PKGS="$PKGS $1" ;; esac; }
+
+step "checking the system"
+[ "$(id -u)" -eq 0 ] || fail "run as root: sudo /bin/sh $SCRIPT_DIR/install.sh"
+[ "$SCRIPT_DIR" != "$XGS_ROOT" ] || fail "run install.sh from the project folder, not from the installed copy in $XGS_ROOT"
+for c in systemctl install cmp sed grep mktemp; do
+	have "$c" || fail "$c is required (systemd, coreutils, diffutils, sed, grep)"
+done
+if ! have_npu; then
+	[ "${XGS_ALLOW_NO_NPU:-0}" = 1 ] ||
+		fail "no Armada NPU (PCI 11ab:7080) in this machine: this is not an XGS126. Nothing was changed."
+	warn "no Armada NPU (PCI 11ab:7080) found; continuing because XGS_ALLOW_NO_NPU=1"
+fi
+
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/xgs126-install.XXXXXX")
+trap 'rm -rf "$TMP"' EXIT
+trap 'exit 1' HUP INT TERM
+manifest > "$TMP/manifest"
+
+missing=0
+differs=0
+while read -r src dst mode; do
+	if [ ! -f "$SCRIPT_DIR/$src" ]; then
+		echo "  missing in this folder: $src" >&2
+		missing=1
+	elif [ -e "$dst" ] && ! cmp -s "$SCRIPT_DIR/$src" "$dst"; then
+		differs=$((differs + 1))
+		[ "$REPLACE_MANAGED" = 1 ] || echo "  differs from this folder: $dst" >&2
+	fi
+done < "$TMP/manifest"
+[ "$missing" = 0 ] || fail "this folder is incomplete. Nothing was changed."
+if [ "$differs" -gt 0 ] && [ "$REPLACE_MANAGED" != 1 ]; then
+	fail "$differs installed file(s) differ from this folder. Nothing was changed. To replace them (the old ones are kept in $BACKUP_ROOT) run: sudo /bin/sh $SCRIPT_DIR/install.sh --replace-managed"
+fi
+
+BUILD=$(sed -n 's/^#define MV7080_BUILD "\(.*\)"/\1/p' "$SCRIPT_DIR/driver/mv7080_probe.c" | head -n 1)
+[ -n "$BUILD" ] || fail "no MV7080_BUILD in $SCRIPT_DIR/driver/mv7080_probe.c"
+DKMS_VER=$(echo "$BUILD" | tr '-' '.')
+
+PM=
+PM_KIND=
+if have dnf; then PM=$(command -v dnf); PM_KIND=dnf
+elif have yum; then PM=$(command -v yum); PM_KIND=yum
+elif have apt-get; then PM=$(command -v apt-get); PM_KIND=apt
+fi
+
+# Read before anything is replaced, so options set on this appliance are kept.
+OPTS=$(unit_opts)
+[ -n "$OPTS" ] || OPTS=$(sed -n 's/^options mv7080_probe //p' "$MODPROBE_CONF" 2>/dev/null | head -n 1)
+[ -n "$OPTS" ] || OPTS=$DEFAULT_OPTS
+say "kernel $KVER, driver build $BUILD, package manager: ${PM_KIND:-none found}"
+say "driver options: $OPTS"
+[ "$differs" = 0 ] || say "$differs installed file(s) will be replaced; the old ones go to $BACKUP_ROOT/$STAMP"
+
+step "required packages"
+PKGS=
+have dkms || add dkms
+if [ "$PM_KIND" = apt ]; then
+	{ have make && have gcc && have ld; } || add build-essential
+	[ -f "$KDIR/Makefile" ] || add "linux-headers-$KVER"
+else
+	have make || add make
+	have gcc || add gcc
+	have ld || add binutils
+	[ -f "$KDIR/Makefile" ] || add "kernel-devel-$KVER"
+fi
+{ have modinfo && have depmod && have modprobe; } || add kmod
+if [ -n "$PKGS" ]; then
+	[ -n "$PM" ] || fail "no dnf, yum or apt-get here; install these yourself and run again:$PKGS"
+	say "installing build requirements:$PKGS"
+	# shellcheck disable=SC2086
+	pkg_install $PKGS ||
+		fail "could not install:$PKGS (on RHEL-type systems dkms comes from EPEL; the kernel headers must match the running kernel $KVER)"
+else
+	say "build requirements already present (dkms, compiler, kernel headers)"
+fi
+for c in dkms make gcc ld modinfo depmod modprobe; do
+	have "$c" || fail "$c is still missing after the package install"
+done
+[ -f "$KDIR/Makefile" ] ||
+	fail "kernel headers for the running kernel are missing ($KDIR). Install them, or boot the newest installed kernel, and run again."
+
+PKGS=
+if [ "$PM_KIND" = apt ]; then
+	{ have ip && have tc; } || add iproute2
+	have sysctl || add procps
+else
+	have ip || add iproute
+	have tc || add iproute-tc
+	have sysctl || add procps-ng
+fi
+have busybox || add busybox
+have ethtool || add ethtool
+have lspci || add pciutils
+{ have iptables || have nft; } || add iptables
+# tools used by the test scripts, the update script and for fault-finding
+have nft || add nftables
+have git || add git
+have gh || add gh
+have curl || add curl
+have tcpdump || add tcpdump
+have iperf3 || add iperf3
+have ifconfig || add net-tools
+have brctl || add bridge-utils
+if [ -n "$PKGS" ]; then
+	if [ -z "$PM" ]; then
+		warn "no dnf, yum or apt-get here; install these yourself:$PKGS"
+	else
+		say "installing runtime requirements and tools:$PKGS"
+		# shellcheck disable=SC2086
+		if ! pkg_install $PKGS; then
+			for p in $PKGS; do
+				pkg_install "$p" || warn "could not install $p"
+			done
+		fi
+	fi
+else
+	say "runtime requirements and tools already present (ip, tc, busybox, ethtool, nft, git, gh, curl, tcpdump, iperf3, net-tools, bridge-utils)"
+fi
+have ip || fail "the ip command (iproute2) is required"
+if have busybox && busybox --list 2>/dev/null | grep -qx udhcpc; then
+	:
+else
+	warn "busybox with the udhcpc applet is missing: the WAN ports will not request a DHCP address"
+fi
+have ethtool || warn "ethtool is missing: port speed, transceiver and wire-rate checks will not work"
+{ have iptables || have nft; } || warn "neither iptables nor nft found: NAT will not be applied"
+
+step "installing the scripts, driver source and boot unit"
+replaced=0
+while read -r src dst mode; do
+	if [ -e "$dst" ]; then
+		if cmp -s "$SCRIPT_DIR/$src" "$dst"; then
+			chmod "$mode" "$dst"
+			continue
+		fi
+		install -D -p -m 0644 -- "$dst" "$BACKUP_ROOT/$STAMP$dst"
+		replaced=$((replaced + 1))
+	fi
+	install -D -m "$mode" -- "$SCRIPT_DIR/$src" "$dst"
+	say "installed $dst"
+done < "$TMP/manifest"
+[ "$replaced" = 0 ] || say "$replaced replaced file(s) kept in $BACKUP_ROOT/$STAMP"
+# only the copy an earlier revision of this installer wrote; a file of the same
+# name made by hand is left alone
+if [ -f "$NM_CONF_OLD" ] && [ -e "/etc/NetworkManager/conf.d/$NM_CONF" ] &&
+	grep -q 'set up by mvp-bringup.sh' "$NM_CONF_OLD"; then
+	install -D -p -m 0644 -- "$NM_CONF_OLD" "$BACKUP_ROOT/$STAMP$NM_CONF_OLD"
+	rm -f -- "$NM_CONF_OLD"
+	say "removed $NM_CONF_OLD (replaced by $NM_CONF, copy kept in $BACKUP_ROOT/$STAMP)"
+fi
+
+systemctl daemon-reload
+if [ -z "$(unit_opts)" ]; then
+	mkdir -p "${OPTS_DROPIN%/*}"
+	printf '# Written by install.sh: options the boot unit passes to the mv7080_probe driver.\n[Service]\nEnvironment="MV7080_INSMOD_OPTS=%s"\n' "$OPTS" > "$OPTS_DROPIN"
+	systemctl daemon-reload
+	say "wrote $OPTS_DROPIN"
+else
+	say "driver options of the boot unit kept as they are"
+fi
+
+# Fallback copy the boot script loads when DKMS has no module: only a module
+# built from this source for the running kernel is worth installing.
+KO_SRC=$SCRIPT_DIR/driver/mv7080_probe.ko
+if [ -f "$KO_SRC" ] &&
+   [ "$(modinfo -F version "$KO_SRC" 2>/dev/null || true)" = "$BUILD" ] &&
+   [ "$(modinfo -F vermagic "$KO_SRC" 2>/dev/null | cut -d' ' -f1)" = "$KVER" ] &&
+   ! cmp -s "$KO_SRC" "$XGS_ROOT/driver/mv7080_probe.ko"; then
+	install -D -m 0644 -- "$KO_SRC" "$XGS_ROOT/driver/mv7080_probe.ko"
+	say "installed $XGS_ROOT/driver/mv7080_probe.ko (fallback copy, build $BUILD)"
+fi
+
+step "driver (DKMS build for kernel $KVER, about a minute)"
+if [ "$(modinfo -F version mv7080_probe 2>/dev/null || true)" = "$BUILD" ] &&
+   [ "$(modinfo -F vermagic mv7080_probe 2>/dev/null | cut -d' ' -f1)" = "$KVER" ] &&
+   cmp -s "$SCRIPT_DIR/driver/mv7080_probe.c" "/usr/src/mv7080-probe-$DKMS_VER/mv7080_probe.c" &&
+   grep -qx 'blacklist mv7080_probe' "$MODPROBE_CONF" 2>/dev/null &&
+   grep -qx "options mv7080_probe $OPTS" "$MODPROBE_CONF" 2>/dev/null; then
+	say "build $BUILD is already installed for $KVER; nothing to rebuild"
+else
+	MV7080_DRIVER_DIR="$SCRIPT_DIR/driver" /bin/sh "$SCRIPT_DIR/scripts/mv7080/mv7080-dkms-install.sh" ||
+		fail "the DKMS build or install failed (see the messages above)"
+fi
+KO=$(modinfo -n mv7080_probe 2>/dev/null || true)
+[ -n "$KO" ] || fail "no mv7080_probe module is installed for kernel $KVER"
+[ "$(modinfo -F vermagic mv7080_probe 2>/dev/null | cut -d' ' -f1)" = "$KVER" ] ||
+	fail "the installed module $KO was not built for kernel $KVER"
+modinfo -F alias mv7080_probe 2>/dev/null | grep -qi '^pci:v000011ABd00007080' ||
+	fail "the installed module $KO does not claim the NPU (PCI 11ab:7080)"
+say "module: $KO"
+
+step "LAN DHCP server (Kea)"
+if [ "$LAN_DHCP" != 1 ]; then
+	say "skipped (--no-dhcp). To set it up later: sudo /bin/sh $XGS_ROOT/scripts/mv7080/kea-lan-install.sh"
+else
+	KEA=$(kea_unit)
+	if [ -z "$KEA" ]; then
+		if [ "$PM_KIND" = apt ]; then kea_pkg=kea-dhcp4-server; else kea_pkg=kea; fi
+		if [ -n "$PM" ]; then
+			say "installing $kea_pkg"
+			pkg_install "$kea_pkg" || warn "could not install $kea_pkg"
+		fi
+		KEA=$(kea_unit)
+	fi
+	if [ -z "$KEA" ]; then
+		warn "no Kea DHCPv4 service: the LAN ports will not hand out addresses"
+	elif cmp -s "$SCRIPT_DIR/scripts/mv7080/kea-dhcp4-lan.conf" "$KEA_CONF"; then
+		systemctl enable "$KEA" >/dev/null 2>&1 || warn "could not enable $KEA"
+		if systemctl is-active --quiet "$KEA"; then
+			say "$KEA already has the LAN configuration; not restarted"
+		elif [ -d /sys/class/net/br-lan ] && systemctl start "$KEA" >/dev/null 2>&1; then
+			say "$KEA already has the LAN configuration; it was stopped and has been started"
+		else
+			say "$KEA already has the LAN configuration; it starts at the next power-on"
+		fi
+	else
+		if [ -e "$KEA_CONF" ] && [ ! -e "$KEA_CONF.dist" ]; then
+			cp -p -- "$KEA_CONF" "$KEA_CONF.dist"
+			say "kept the previous Kea configuration as $KEA_CONF.dist"
+		fi
+		/bin/sh "$SCRIPT_DIR/scripts/mv7080/kea-lan-install.sh" ||
+			warn "the LAN DHCP configuration was not installed (see the messages above)"
+	fi
+	say "to switch the LAN DHCP server off or on: sudo /bin/sh $XGS_ROOT/scripts/mv7080/kea-lan-ctl.sh disable|enable|status"
+fi
+
+step "boot unit"
+if [ -e "$DISABLE_CONF" ]; then
+	say "the driver is switched off with mv7080-module-ctl.sh ($DISABLE_CONF); left that way"
+	say "to allow it again: sudo /bin/sh $XGS_ROOT/scripts/mv7080/mv7080-module-ctl.sh enable"
+else
+	systemctl enable "$UNIT" >/dev/null 2>&1 || fail "could not enable $UNIT"
+	say "$UNIT is $(systemctl is-enabled "$UNIT" 2>/dev/null || echo unknown) (not started or restarted now)"
+fi
+[ ! -e /etc/xgs-accel-off ] || say "note: firewall acceleration stays off at boot while /etc/xgs-accel-off exists"
+[ ! -e /etc/xgs-nat-off ] || say "note: NAT stays off at boot while /etc/xgs-nat-off exists"
+
+echo ""
+LOADED=$(cat /sys/module/mv7080_probe/version 2>/dev/null || true)
+if [ -z "$LOADED" ]; then
+	say "done. Power the appliance fully off and on again (a reboot is not enough) to load the driver."
+elif [ "$LOADED" = "$BUILD" ]; then
+	say "done. Driver build $BUILD is loaded and running; nothing was interrupted."
+else
+	say "done. Build $LOADED keeps running; build $BUILD loads after a full power-off and power-on."
+fi
+say "status after start-up: sudo /bin/sh $XGS_ROOT/scripts/mv7080/accel.sh show"
+say "settings (ports, NAT, acceleration): /etc/xgs-mv7080.conf, described at the top of $XGS_ROOT/scripts/mv7080/mvp-bringup.sh"
+[ "$WARNINGS" = 0 ] || say "$WARNINGS warning(s) above need attention"
+exit 0
