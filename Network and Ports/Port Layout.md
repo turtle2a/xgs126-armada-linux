@@ -38,7 +38,10 @@ not the Linux names.
   not configure it; set it up with your system's own tools (ModemManager).
   It is not tested here with a SIM.
 - PoE ports carry data; power over Ethernet is not yet confirmed. The SFP
-  ports (F1, F2) are not working yet.
+  ports (F1, F2) are not working yet: 10G SFP+ modules (tested: Finisar
+  FTLX8571D3BCL-FC, Mellanox MFM1T02A-SR) are read correctly but do not
+  link with this project, even where a vendor compatibility table lists
+  them. Do not buy modules for it yet.
 
 ## WAN ports and the firewall
 

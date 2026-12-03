@@ -5,12 +5,15 @@
 
 ## SFP ports (F1 / F2)
 
-Status: not working yet. Parked until 1 Gb optics are available.
+Status: not working yet. Do not buy modules for this project yet.
 
 - Ports: `mvp15` = F1, `mvp14` = F2. Both come up at boot, no carrier.
-- The cages are 1 Gb SFP (1000BASE-X), not SFP+. 10G-only modules
-  (tested: Finisar FTLX8571D3BCL-FC, Mellanox MFM1T02A-SR) are read
-  correctly by `ethtool -m` but do not link at 10G or forced 1G.
+- 10G SR modules (tested: Finisar FTLX8571D3BCL-FC, Mellanox MFM1T02A-SR)
+  are read correctly by `ethtool -m` but do not link at 10G or forced 1G.
+- Cause not yet known: either the cages are 1 Gb only, or the driver does
+  not switch the ports on properly (laser, speed mode). Cage type is not
+  yet confirmed.
+- [ ] Check the port speed mode the NPU is given for F1 / F2.
 - [ ] Test with 1000BASE-SX modules at both ends (multimode LC fibre).
 - [ ] Give the ports a role in `scripts/mv7080/mvp-bringup.sh`
       (currently only raised: not bridged, no DHCP).
