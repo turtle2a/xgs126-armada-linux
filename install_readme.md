@@ -13,6 +13,14 @@
 >
 > This lasts until the next start-up; repeat it then, or keep a DNS server set in the USB adapter's
 > connection profile. Also set a DNS server by hand on each LAN host. A built-in resolver is being tested.
+>
+> When the fix is released, get it with the update script, in the project folder (a git clone):
+>
+> ```
+> sudo /bin/sh xgs-repo-update.sh
+> ```
+>
+> `/bin/sh xgs-repo-update.sh --check` shows what is new and changes nothing. See [Updates](docs/updates.md).
 
 For the XGS 126 (Armada NPU, PCI `11ab:7080`). Validated on Debian 13.
 

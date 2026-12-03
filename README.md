@@ -13,6 +13,14 @@
 >
 > This lasts until the next start-up; repeat it then, or keep a DNS server set in the USB adapter's
 > connection profile. Also set a DNS server by hand on each LAN host. A built-in resolver is being tested.
+>
+> When the fix is released, get it with the update script, in the project folder (a git clone):
+>
+> ```
+> sudo /bin/sh xgs-repo-update.sh
+> ```
+>
+> `/bin/sh xgs-repo-update.sh --check` shows what is new and changes nothing. See [Updates](docs/updates.md).
 
 **Work in progress.** Linux on the Sophos XGS 126 appliance with its front
 ports and NPU in use: a driver for the Marvell Armada NPU (PCI `11ab:7080`),
