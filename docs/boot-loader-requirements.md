@@ -47,7 +47,7 @@ In `/etc/default/grub`. The installer does not change the boot loader.
 | **Mandatory** | `GRUB_CMDLINE_LINUX="console=tty0 console=ttyS0,115200n8"` | Serial console. Without these three lines nothing is shown and you cannot log in locally. |
 | **Mandatory** | `GRUB_TERMINAL="console serial"` | |
 | **Mandatory** | `GRUB_SERIAL_COMMAND="serial --speed=115200 --unit=0 --word=8 --parity=no --stop=1"` | |
-| **Highly recommended** | `GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"` | Keeps kernel messages off the serial console, so the login prompt stays usable. |
+| **Highly recommended** | `GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"` | Keeps kernel messages off the serial console, so the login prompt stays usable. Already the default on most systems; check that it is there. |
 | Optional | `amd_iommu=on` | Tested with it. |
 | **Do not use** | `iommu=pt` | Lets the NPU reach all host memory. |
 
@@ -60,7 +60,8 @@ not verified here. Use them only if you accept the risk.
 | `clearcpuid=smap` | A kernel memory protection (SMAP) |
 | `iommu=pt` | IOMMU limits on the NPU (see above: do not use) |
 
-Keep any options already on a line and add these to them. Then apply:
+Keep any options already on a line and add the settings of the first table
+to them. Then apply:
 
     sudo update-grub                                  # Debian, Linux Mint
     sudo grub2-mkconfig -o /boot/grub2/grub.cfg       # Fedora type
