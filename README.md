@@ -37,7 +37,9 @@ Tested on one XGS 126.
 | 4G/LTE modem in the aux bay (Sierra Wireless MC7455) | Supported by the host system: Debian 13 loads its driver (`qmi_wwan`) and the interfaces appear. Yours to configure; not tested with a SIM |
 | Wi-Fi | No device seen on the test unit |
 
-Open items are in [TODO.md](TODO.md).
+Open items are in [TODO.md](TODO.md). Measured results are in the
+[Performance Changelog](PERFORMANCE_CHANGELOG.md); releases are in the
+[Release Changelog](Release_Changelog.md).
 
 ## Install
 
