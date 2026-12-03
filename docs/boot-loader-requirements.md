@@ -6,37 +6,48 @@
 ## Get Linux onto the appliance (mandatory)
 
 The XGS 126 has no video output, so a normal installer cannot be used on it
-directly. Use one of these two ways.
+directly, and installing over the serial console alone has not worked. Use a
+donor PC (any x86-64 machine with a screen). This is how the tested install
+was made.
 
-**A. Donor PC.** Install the distribution on the appliance's drive, or on a
-USB drive, while it is connected to the donor PC. Before moving it to the
-appliance, set the GRUB options below, install and enable `openssh-server`
-(and XRDP if you want a remote desktop), and set up the USB Ethernet adapter
-while it is plugged into the donor PC, so the appliance can be reached and
-has internet access over it from the first boot. Recommended: a manual
-(fixed) address, gateway and DNS instead of DHCP; it then works without a
-DHCP server on your network and stays reachable as a failsafe. Bind those
-settings to the adapter's hardware (MAC) address. Check that SSH and XRDP
-work over the adapter on the donor PC before moving the drive to its USB
-NVMe holder or back into the appliance.
+**Step 1. Remove the NVMe drive from the appliance and place it in a USB
+NVMe caddy.**
 
-**B. USB stick.** Write the installer ISO to a stick with a tool that leaves
-the files editable, then on the stick:
+**Step 2. Plug the caddy into the donor PC and install Linux on the drive.**
 
-- at the top of `/boot/grub/grub.cfg` add
+- Boot the donor PC from the distribution's installer USB stick and install
+    onto the drive in the caddy (USB to USB). 
 
-      serial --unit=0 --speed=115200 --word=8 --parity=no --stop=1
-      terminal_input serial console
-      terminal_output serial console
+- The installer does not install over its own USB stick; it picks the NVMe or larger drive. 
 
-- on the `linux` line of the boot entry add `console=ttyS0,115200n8`.
+- If the donor PC has a disk/s of its own, check that the target shown is the drive 
+    in the caddy and no tother disk are conencted by the data cable at qa minimum. 
+    Then boot the donor PC from the caddy drive and, still on the donor PC:
 
-Power the appliance on from cold with the stick and the USB Ethernet adapter
-plugged in, and install over the serial console. Set the GRUB options below
-on the installed system.
+1. Set the GRUB options below.
+2. Install and enable `openssh-server` (and XRDP if you want a remote
+   desktop).
+3. Plug the USB Ethernet adapter into the donor PC and set it up.
+   Recommended: a manual (fixed) address, gateway and DNS instead of DHCP,
+   bound to the adapter's hardware (MAC) address. It then works without a
+   DHCP server on your network and stays reachable as a failsafe.
+4. Check that SSH (and XRDP) work over the adapter.
 
-If the console shows unreadable characters, the speed is wrong: switch
-between the two profiles.
+**Step 3. Fit the drive back into its NVMe slot in the appliance, plug in
+the USB Ethernet adapter, and power on.** The appliance is then reachable
+over the adapter and the serial console. The BIOS normally boots the
+internal drive by itself when no USB drive is plugged in; if it does not,
+set the internal drive as the boot device in the BIOS.
+
+For testing, the drive can also stay in the USB caddy: plug the caddy into
+the appliance and it boots from it. Changing to another system is then easy:
+power off, pull one USB drive out and plug the other in. The NVMe slot
+inside the appliance is delicate and harder to reach, and this way the lid
+can stay on.
+
+Instead of the appliance's own drive, another SSD or NVMe drive that can be
+connected to the appliance or fitted in its NVMe slot can be used in the
+same way.
 
 ## GRUB options
 

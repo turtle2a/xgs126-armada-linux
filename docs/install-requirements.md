@@ -45,7 +45,7 @@ The details:
 - A serial console cable and a terminal program (PuTTY, minicom, screen)
   with two profiles: 38400 8N1 for the appliance BIOS, 115200 8N1 for Linux.
   No flow control.
-- A donor PC (any x86-64 machine with a screen) or a USB stick.
+- A donor PC (any x86-64 machine with a screen).
 - Internet access for the packages, through the USB Ethernet adapter.
   Configure the adapter fully (address, gateway and DNS) on the donor PC,
   with the adapter plugged into it, before the drive goes into the
@@ -61,8 +61,8 @@ The details:
 
 ## 0. Get Linux onto the appliance (mandatory)
 
-The XGS 126 has no video output. Linux is installed with a donor PC or a USB
-stick, and the serial console must be set in GRUB first: see
+The XGS 126 has no video output. Linux is installed with a donor PC,
+and the serial console must be set in GRUB first: see
 [Boot Loader Requirements](boot-loader-requirements.md). Do that before
 anything below.
 
