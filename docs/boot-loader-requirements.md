@@ -17,6 +17,12 @@ appliance, set the serial console in `/etc/default/grub` and run
     GRUB_TERMINAL="console serial"
     GRUB_SERIAL_COMMAND="serial --speed=115200 --unit=0 --word=8 --parity=no --stop=1"
 
+Recommended, in the same file: keep the serial console readable. Without
+`quiet` every kernel and driver message is printed on it, which makes the
+login prompt hard to use.
+
+    GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
+
 Also install and enable `openssh-server` (and XRDP if you want a remote
 desktop), and set up the USB Ethernet adapter while it is plugged into the
 donor PC, so the appliance can be reached and has internet access over it
