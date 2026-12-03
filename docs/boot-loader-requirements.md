@@ -51,6 +51,15 @@ In `/etc/default/grub`. The installer does not change the boot loader.
 | Optional | `amd_iommu=on` | Tested with it. |
 | **Do not use** | `iommu=pt` | Lets the NPU reach all host memory. |
 
+**Warning: options that lower security.** They may increase speed; that is
+not verified here. Use them only if you accept the risk.
+
+| Option | What it switches off |
+| --- | --- |
+| `spectre_v2=off`, `spec_rstack_overflow=off` | CPU side-channel protections |
+| `clearcpuid=smap` | A kernel memory protection (SMAP) |
+| `iommu=pt` | IOMMU limits on the NPU (see above: do not use) |
+
 Keep any options already on a line and add these to them. Then apply:
 
     sudo update-grub                                  # Debian, Linux Mint
