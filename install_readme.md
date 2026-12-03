@@ -3,6 +3,11 @@
 <!-- 2026 turtle2a <354865938+turtle2a@users.noreply.github.com> -->
 # Install
 
+> **Known issue (alpha):** the installer does not yet set up DNS. After the install, the appliance and the LAN hosts
+> reach the internet by address but cannot resolve names once the USB Ethernet adapter is unplugged.
+> Until the fix is released: keep a DNS server set in the USB adapter's connection profile, and set a DNS
+> server by hand on each LAN host. A built-in resolver is being tested.
+
 For the XGS 126 (Armada NPU, PCI `11ab:7080`). Validated on Debian 13.
 
 Read first, in this order:

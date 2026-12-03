@@ -3,6 +3,11 @@
 <!-- 2026 turtle2a <354865938+turtle2a@users.noreply.github.com> -->
 # XGS 126 Linux (Armada NPU)
 
+> **Known issue (alpha):** the installer does not yet set up DNS. After the install, the appliance and the LAN hosts
+> reach the internet by address but cannot resolve names once the USB Ethernet adapter is unplugged.
+> Until the fix is released: keep a DNS server set in the USB adapter's connection profile, and set a DNS
+> server by hand on each LAN host. A built-in resolver is being tested.
+
 **Work in progress.** Linux on the Sophos XGS 126 appliance with its front
 ports and NPU in use: a driver for the Marvell Armada NPU (PCI `11ab:7080`),
 an installer and the scripts to run the box as a router.
