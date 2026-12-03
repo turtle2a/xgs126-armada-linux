@@ -12,6 +12,10 @@ Both need iperf3 running through the appliance while they run:
 1. On a LAN host: `iperf3 -c <WAN-side iperf3 server> -t 40`
 2. While it runs, on the appliance: `/bin/sh mvp-path-check.sh 20`
 
+If the sending host uses the BBR congestion control, iperf3 shows a
+one-second dip every 10 s. That is BBR, not the appliance. For a steady
+reading add `-C cubic` to the iperf3 command.
+
 | Script | What it does |
 | --- | --- |
 | `mvp-path-check.sh [seconds]` | Host path or fast path? Read-only, no root. Fast path = full speed in iperf3, almost no packets seen by Linux. |
