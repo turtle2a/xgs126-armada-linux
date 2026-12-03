@@ -66,6 +66,27 @@ Then power the appliance fully off and on, wait about two minutes, and check:
 If `install.sh` stops with `installed file(s) differ from this folder`, it
 has changed nothing: run it again with `--replace-managed`.
 
+## Changing the DNS servers for LAN hosts
+
+The LAN DHCP server (Kea) hands out two DNS servers with each lease:
+`9.9.9.9` and `64.6.64.6`. To use others, edit `/etc/kea/kea-dhcp4.conf` on
+the appliance and change this line (one or more addresses, separated by
+commas):
+
+    { "name": "domain-name-servers", "data": "9.9.9.9, 64.6.64.6" }
+
+Check the file, then restart the DHCP server:
+
+    sudo kea-dhcp4 -t /etc/kea/kea-dhcp4.conf
+    sudo systemctl restart kea-dhcp4-server
+
+On Fedora the service is `kea-dhcp4`. If the check reports an error, correct
+the file before restarting. LAN hosts pick up the change when they renew
+their lease (reconnect the cable or the connection).
+
+A later update or re-install that changes the project's DHCP file replaces
+yours; the previous one is kept beside it as `kea-dhcp4.conf.bak-<date>`.
+
 To get the project onto the appliance:
 
     git clone https://github.com/turtle2a/xgs126-armada-linux.git
