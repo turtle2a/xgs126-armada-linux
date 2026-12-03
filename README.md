@@ -3,8 +3,8 @@
 <!-- 2026 turtle2a <354865938+turtle2a@users.noreply.github.com> -->
 # XGS 126 Linux (Armada NPU)
 
-> **Known issue (alpha):** the installer does not yet set up DNS. After the install, the appliance and the LAN hosts
-> reach the internet by address but cannot resolve names once the USB Ethernet adapter is unplugged.
+> **Known issue (alpha):** the installer does not yet set up DNS for the appliance itself. Once the USB
+> Ethernet adapter is unplugged, the appliance reaches the internet by address but cannot resolve names.
 > Until the fix is released, set a DNS server by hand on the appliance (any server of your choice):
 >
 > ```
@@ -12,9 +12,11 @@
 > ```
 >
 > This lasts until the next start-up; repeat it then, or keep a DNS server set in the USB adapter's
-> connection profile. Also set a DNS server by hand on each LAN host. A built-in resolver is being tested.
+> connection profile. A built-in resolver is being tested.
 >
-> When the fix is released, get it with the update script, in the project folder (a git clone):
+> LAN hosts: fixed on 3 Dec. The LAN DHCP server now hands out two DNS servers (`9.9.9.9` and `64.6.64.6`);
+> change `"domain-name-servers"` in `/etc/kea/kea-dhcp4.conf` if you prefer others. An install made before
+> that gets it with the update script, in the project folder (a git clone), after the command above:
 >
 > ```
 > sudo /bin/sh xgs-repo-update.sh
