@@ -55,4 +55,30 @@ Notes:
 - Which of these have been run on the test appliance is listed in
   [TODO.md](../TODO.md).
 
+## The other scripts
+
+These run by themselves at start-up or are used by the installer. They are
+listed so you know what each one is for; there is normally no need to run
+them by hand.
+
+| Script | What it does |
+| --- | --- |
+| `mv7080/mvmgmt-bringup.sh` | Run by the boot unit: loads the driver and waits for the NPU control link. Do not change. |
+| `mv7080/mvp-bringup.sh` | Run after it: raises the front ports, builds the LAN bridge, starts the DHCP server, NAT, WAN firewall and acceleration, and requests an address on the WAN ports. Its header lists every setting of `/etc/xgs-mv7080.conf`. |
+| `mv7080/mvp-udhcpc.sh` | Used by the WAN DHCP client to apply the address and route it was given. |
+| `mv7080/mvp-nat.sh` | Applies or removes the NAT rules. Started by `mvp-bringup.sh` and by `mvp-nat-ctl.sh`. |
+| `mv7080/kea-lan-install.sh` | Used by the installer: puts the LAN DHCP configuration in place and keeps the previous one as a dated copy. |
+| `mv7080/kea-dhcp4-lan.conf` | The LAN DHCP configuration itself (address range and gateway). |
+| `mv7080/mv7080-dkms-install.sh`, `mv7080-dkms-remove.sh` | Used by the installer and uninstaller: build the driver through DKMS, or remove it. |
+| `mv7080/mv7080-module-ctl.sh disable` / `enable` / `status` | Recovery: keeps the driver from loading at the next power-on, or allows it again. |
+| `npuctl/mvmgmt-link.sh` | Sets up the NPU control link at start-up. Do not change. |
+| `npuctl/zz-unmanaged-mv7080.conf` | Tells NetworkManager to leave the `mvp` ports alone. Installed by the installer. |
+| `tests/mvp-path-check.sh` | Shows whether traffic is forwarded by Linux or by the NPU. Read-only. |
+| `tests/mvp-accel-compare.sh` | Measures one running flow with acceleration off, then on. |
+
+In the main folder: `install.sh`, `uninstall.sh`, `preflight.sh` (hardware
+check, changes nothing) and `xgs-repo-update.sh` (update from GitHub); see
+[Install](../install_readme.md), [Uninstall](../uninstall_readme.md) and
+[Updates](../docs/updates.md).
+
 See also [Port Layout](../Network%20and%20Ports/Port%20Layout.md).
