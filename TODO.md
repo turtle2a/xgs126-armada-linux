@@ -45,7 +45,7 @@ Status: not working yet. Do not buy modules for this project yet.
   install passed, each with a full power-off boot.
 - `mvp-port-role.sh`: `status` and the LAN role passed (PoE 1).
 - [ ] Linux Mint 22.3: retest (NetworkManager and Kea 2.4).
-- [ ] dnf and yum updates: ran on hardware without consequence.
+- [ ] dnf ,apt and yum updates: ran on hardware without consequence.
 - [ ] `mvp-port-role.sh` WAN and NAT roles, `mvp-nat-ctl.sh`,
       `xgs-repo-update.sh`: not yet run on hardware.
 - [ ] WAN firewall: probe from a host on the WAN side.
