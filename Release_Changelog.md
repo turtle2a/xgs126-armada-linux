@@ -5,7 +5,7 @@
 
 Newest first. One line per change.
 
-## alpha-1.0 (in progress, not yet released)
+## alpha-1.0
 
 - Armada NPU driver, built with DKMS and loaded at boot.
 - Front ports, LAN bridge with DHCP server, WAN by DHCP, NAT.
