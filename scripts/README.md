@@ -3,20 +3,25 @@
 <!-- 2026 turtle2a <354865938+turtle2a@users.noreply.github.com> -->
 # Scripts
 
-| Folder | Contents |
+| Here | Contents |
 | --- | --- |
-| `mv7080/` | Boot scripts and the optional scripts below. Installed to `/usr/local/xgs126/linux/scripts/mv7080/`. Full list: [mv7080/README.md](mv7080/README.md). |
+| `kea-lan-ctl.sh`, `mvp-nat-ctl.sh`, `mvp-wan-fw.sh`, `mvp-port-role.sh`, `accel.sh` | The optional scripts, explained below. Each one only starts the script of the same name in `mv7080/`, so they can be run from this folder. |
+| `mv7080/` | Boot scripts and the scripts the optional ones start. Installed to `/usr/local/xgs126/linux/scripts/mv7080/`. Full list: [mv7080/README.md](mv7080/README.md). |
 | `tests/` | Test scripts: [tests/README.md](tests/README.md). |
 | `npuctl/` | NPU control link set-up used at boot. Do not change. |
 
 ## Optional scripts: switch the defaults off and set the network up yourself
 
-After `install.sh` the appliance is a ready router: LAN bridge with a DHCP
-server, NAT out of the WAN port, WAN firewall, firewall acceleration. Each
-of these has an off switch. Use them if you want to do that part by hand.
+The standard install is a ready router: LAN bridge with a DHCP server, NAT
+out of the WAN port, WAN firewall, firewall acceleration. That is how
+`install.sh` leaves the appliance, and nothing here needs to be run for it.
+
+Each of these has an off switch. Use them only if you want to do that part
+by hand.
 
 Run as root with `/bin/sh`. Each choice is kept across restarts, and each has
-`status` to show the current state and `enable` to put the default back.
+`status` (`show` for `accel.sh`) to see the current state and `enable` to put
+the default back.
 
 | To switch off | Run | What happens | What is left to you |
 | --- | --- | --- | --- |
@@ -26,14 +31,18 @@ Run as root with `/bin/sh`. Each choice is kept across restarts, and each has
 | A port's role | `mvp-port-role.sh <port> manual` | The port is raised and otherwise left alone: not in the bridge, no DHCP client. | Address and rules for that port, in your system's own network tool. |
 | Firewall acceleration | `accel.sh disable` | Traffic is forwarded by Linux instead of the NPU. | Nothing; slower and uses the CPU. |
 
-Full path, for example:
+From the project folder, for example:
 
-    sudo /bin/sh /usr/local/xgs126/linux/scripts/mv7080/kea-lan-ctl.sh disable
-    sudo /bin/sh /usr/local/xgs126/linux/scripts/mv7080/mvp-nat-ctl.sh disable
+    sudo /bin/sh scripts/kea-lan-ctl.sh disable
+    sudo /bin/sh scripts/mvp-nat-ctl.sh disable
 
-To put a default back, run the same script with `enable`, for example:
+To see the current state, or to put a default back:
 
-    sudo /bin/sh /usr/local/xgs126/linux/scripts/mv7080/mvp-nat-ctl.sh enable
+    sudo /bin/sh scripts/mvp-nat-ctl.sh status
+    sudo /bin/sh scripts/mvp-nat-ctl.sh enable
+
+Without the project folder, the same scripts are installed in
+`/usr/local/xgs126/linux/scripts/mv7080/`.
 
 Notes:
 
