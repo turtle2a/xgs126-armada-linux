@@ -368,6 +368,26 @@ fi
 [ ! -e /etc/xgs-accel-off ] || say "note: firewall acceleration stays off at boot while /etc/xgs-accel-off exists"
 [ ! -e /etc/xgs-nat-off ] || say "note: NAT stays off at boot while /etc/xgs-nat-off exists"
 
+# Name resolution for the appliance itself (git, package updates over SSH).
+# /etc/resolv.conf must name at least one DNS server other than this host.
+# When it does not, keep a copy and put two public servers first; lines already
+# in the file stay below them. A file that names an outside server is left
+# alone, and no NetworkManager profile is changed.
+dns_remote=$(awk '$1 == "nameserver" && $2 !~ /^(127\.|::1$)/ { print $2 }' /etc/resolv.conf 2>/dev/null || true)
+if [ -z "$dns_remote" ]; then
+	if [ -L /etc/resolv.conf ]; then
+		say "note: /etc/resolv.conf is a link to $(readlink /etc/resolv.conf) (managed by a local resolver); left unchanged"
+	else
+		[ -e /etc/resolv.conf ] && cp -p /etc/resolv.conf /etc/resolv.conf.xgs-bak
+		{
+			printf 'nameserver 9.9.9.9\nnameserver 64.6.64.6\n'
+			if [ -e /etc/resolv.conf ]; then cat /etc/resolv.conf.xgs-bak; fi
+		} > /etc/resolv.conf.xgs-new && mv /etc/resolv.conf.xgs-new /etc/resolv.conf
+		say "/etc/resolv.conf named no outside DNS server: added 9.9.9.9 and 64.6.64.6 (a previous file is kept as /etc/resolv.conf.xgs-bak)"
+		say "NetworkManager can rewrite this file at a reboot; to keep your own servers, set them on the management adapter"
+	fi
+fi
+
 echo ""
 LOADED=$(cat /sys/module/mv7080_probe/version 2>/dev/null || true)
 if [ -z "$LOADED" ]; then
