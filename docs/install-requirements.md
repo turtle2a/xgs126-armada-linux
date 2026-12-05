@@ -145,6 +145,8 @@ The basic rules:
     sudo ufw allow in from 10.1.1.0/28     # management subnet
     sudo ufw allow in from 10.4.4.0/28     # LAN subnet
     sudo ufw route allow in on br-lan      # LAN hosts out through the appliance
+    sudo ufw insert 1 deny in on mvmgmt0         # nothing in from the NPU link
+    sudo ufw route insert 1 deny in on mvmgmt0   # nothing forwarded from the NPU link
 
 - The management subnet is found by the installer: the subnet of every port
   that is not an NPU port and has an address when it runs. No port name is
@@ -158,6 +160,12 @@ The basic rules:
 - The first two rules go by source subnet and are not tied to a port name
   or a service port: ssh on the standard port 22, or on any other port, is
   reachable from those two subnets only.
+- The NPU is a separate system inside the appliance. Its control link
+  (`mvmgmt0`) gets two deny rules, placed first: nothing new comes in from
+  it and nothing is forwarded from it. Replies to what the host started
+  and ICMPv6 still pass. Acceleration does not use these paths and is not
+  affected. `XGS_UFW_NPU_ISOLATE=0` before the command leaves the two
+  rules out.
 - `ufw` blocks all other inbound traffic by default, which includes the WAN
   ports, and allows outbound traffic by default. No other rules are needed.
 - To leave the firewall alone: `sudo XGS_UFW=0 /bin/sh install.sh`.
@@ -165,11 +173,11 @@ The basic rules:
 To change a rule, for example to allow a different subnet:
 
     sudo ufw status numbered                  # 1. list the rules with their numbers
-    sudo ufw delete 2                         # 2. remove one (use the number shown)
+    sudo ufw delete 4                         # 2. remove one (use the number shown)
     sudo ufw allow in from 192.168.50.0/24    # 3. add your own
 
 The changes last across restarts. Do not remove the rule for the subnet you
-are logged in from. If you change the LAN subnet, replace the LAN rule the
+are logged in from. Leave the two `mvmgmt0` rules in place. If you change the LAN subnet, replace the LAN rule the
 same way.
 
 ## Ports after install

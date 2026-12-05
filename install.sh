@@ -376,13 +376,14 @@ fi
 step "firewall (ufw)"
 # ufw is installed and enabled here, and stays enabled at boot. Basic inbound rules by source
 # subnet, none tied to a port name: the management subnet(s) and the LAN subnet, plus forwarding
-# from the LAN bridge. Everything else inbound, including the WAN ports, is left to ufw's default
+# from the LAN bridge, and a deny for the NPU control link. Everything else inbound, including the WAN ports, is left to ufw's default
 # deny; outbound to its default allow. The WAN firewall (mvp-wan-fw.sh) is separate and stays on.
 #   XGS_UFW=0            leave the firewall alone (nothing installed, enabled or changed)
 #   XGS_UFW_MGMT_NET=    management subnet(s); default: the subnet of every port that is not an
 #                        NPU port and has an address now (so a USB Ethernet adapter needs no name)
 #   XGS_UFW_LAN_NETS=    LAN subnet(s); default: the LAN bridge's; "none" adds no LAN rule
 #   XGS_UFW_FORCE=1      enable ufw even when no management subnet was found
+#   XGS_UFW_NPU_ISOLATE=0  no rules for the NPU control link (XGS_NPU_LINK_IF names it; default mvmgmt0)
 # a.b.c.d/p -> network/p
 xgs_net_of() {
 	IFS=./ read -r a b c d p <<XGSNET
@@ -433,6 +434,18 @@ ufw_rules() {
 	# ufw drops forwarded traffic by default: let the LAN bridge out
 	lan_br=$(xgs_lan_br)
 	if ufw route allow in on "$lan_br" >/dev/null; then say "ufw: forwarding allowed from $lan_br"; fi
+	# The NPU is a separate system with DMA into the host: nothing new comes in from its control
+	# link and nothing is forwarded from it. Replies to what the host started and ICMPv6 still pass
+	# (ufw's own first rules). Put first, ahead of the subnet rules.
+	if [ "${XGS_UFW_NPU_ISOLATE:-1}" = 1 ]; then
+		npu_if=${XGS_NPU_LINK_IF:-mvmgmt0}
+		case $npu_if in *[!A-Za-z0-9_.-]* | '') warn "ufw: invalid NPU link name $npu_if; NPU link rules skipped"; npu_if= ;; esac
+		if [ -n "$npu_if" ]; then
+			ufw insert 1 deny in on "$npu_if" >/dev/null 2>&1 || ufw deny in on "$npu_if" >/dev/null || true
+			ufw route insert 1 deny in on "$npu_if" >/dev/null 2>&1 || ufw route deny in on "$npu_if" >/dev/null || true
+			say "ufw: nothing in and nothing forwarded from the NPU link $npu_if"
+		fi
+	fi
 }
 if [ "${XGS_UFW:-1}" != 1 ]; then
 	say "skipped (XGS_UFW=${XGS_UFW:-}); the firewall is left as it is"

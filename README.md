@@ -68,7 +68,7 @@ Tested on one XGS 126.
 | Driver through DKMS, loaded at boot | Working |
 | Installer and uninstaller | Debian tested; dnf and yum not yet tested |
 | WAN firewall, on by default | Working; not yet probed from an outside host |
-| Host firewall (`ufw`), installed and enabled by the installer | Working: inbound from the management and LAN subnets only. [Rules and how to change them](docs/install-requirements.md#firewall-ufw) |
+| Host firewall (`ufw`), installed and enabled by the installer | Working: inbound from the management and LAN subnets only, nothing from the NPU link. [Rules and how to change them](docs/install-requirements.md#firewall-ufw) |
 | SFP ports F1 / F2 | Not working yet. 10G SFP+ modules do not link with this project, even where a vendor compatibility table lists them (tested: Finisar FTLX8571D3BCL-FC, Mellanox MFM1T02A-SR). Do not buy modules for it yet; see [TODO.md](TODO.md) |
 | PoE ports as LAN or WAN ports | Working (tested so far: PoE 1 as LAN) |
 | Power over Ethernet on the PoE ports | Not yet confirmed |
@@ -78,6 +78,26 @@ Tested on one XGS 126.
 Open items are in [TODO.md](TODO.md). Measured results are in the
 [Performance Changelog](PERFORMANCE_CHANGELOG.md); releases are in the
 [Release Changelog](Release_Changelog.md).
+
+## Firewall
+
+`ufw` is installed and switched on by the installer, and stays on at every
+start-up. The rules it adds:
+
+    sudo ufw allow in from 10.1.1.0/28     # management subnet (found by the installer)
+    sudo ufw allow in from 10.4.4.0/28     # LAN subnet
+    sudo ufw route allow in on br-lan      # LAN hosts out through the appliance
+    sudo ufw insert 1 deny in on mvmgmt0         # nothing in from the NPU link
+    sudo ufw route insert 1 deny in on mvmgmt0   # nothing forwarded from the NPU link
+
+All other inbound traffic, including the WAN ports, is blocked by `ufw`'s
+default; the WAN firewall of this project stays on as well. To change a rule:
+
+    sudo ufw status numbered                  # 1. list the rules with their numbers
+    sudo ufw delete 4                         # 2. remove one (use the number shown)
+    sudo ufw allow in from 192.168.50.0/24    # 3. add your own
+
+More in [Install Requirements](docs/install-requirements.md#firewall-ufw).
 
 ## Vulnerabilities
 
@@ -97,8 +117,10 @@ lives in the [`vulnerabilities/`](vulnerabilities/) tree.
 | NPU able to reach all host memory (A3) | Fixed: boot without `iommu=pt` |
 | Boot script loading a driver from a home folder (A6) | Fixed |
 | Driver hardening against a compromised NPU (A4, A5, A7) and two rare driver faults (A16, A17) | Open, planned for the next driver build |
-| IPv6 on the WAN ports (A8), accelerated flows after a rule change (A9), update script trust (A10) | Open |
-| ssh password logins, CPU mitigation boot options (A13 to A15) | Open: operator settings |
+| IPv6 on the WAN ports and the NPU link (A8) | Partly: the NPU link is closed by `ufw`; router advertisements still open |
+| Accelerated flows after a rule change (A9), update script trust (A10) | Open |
+| ssh password logins (A13) | Partly: `ufw` limits inbound to the management and LAN subnets; password logins are an operator setting |
+| CPU mitigation boot options (A14, A15) | Open: operator settings |
 
 ## Install
 

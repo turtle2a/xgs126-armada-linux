@@ -184,7 +184,7 @@ elif [ -d "$XGS_ROOT" ]; then
 	say "to remove these too (copies are kept): sudo /bin/sh $SCRIPT_DIR/uninstall.sh --remove-all"
 fi
 
-# Firewall: the LAN rule and the LAN forwarding rule go. ufw stays enabled and the management
+# Firewall: the LAN rule, the LAN forwarding rule and the NPU link rules go. ufw stays enabled and the management
 # subnet rule stays, so a remote session is not cut off.
 # a.b.c.d/p -> network/p
 xgs_net_of() {
@@ -210,6 +210,12 @@ if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: 
 		if ufw delete allow in from "$net" >/dev/null 2>&1; then say "removed the ufw rule for the LAN subnet $net"; fi
 	done
 	if ufw route delete allow in on "$(xgs_lan_br)" >/dev/null 2>&1; then say "removed the ufw forwarding rule for $(xgs_lan_br)"; fi
+	npu_if=${XGS_NPU_LINK_IF:-mvmgmt0}
+	case $npu_if in *[!A-Za-z0-9_.-]* | '') npu_if= ;; esac
+	if [ -n "$npu_if" ]; then
+		ufw delete deny in on "$npu_if" >/dev/null 2>&1 || true
+		if ufw route delete deny in on "$npu_if" >/dev/null 2>&1; then say "removed the ufw rules for the NPU link $npu_if"; fi
+	fi
 	say "ufw stays enabled and the management subnet rule is kept (see: sudo ufw status numbered)"
 fi
 

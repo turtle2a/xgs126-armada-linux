@@ -58,7 +58,8 @@ internet as your only protection.
   adapter, and the 4G/LTE modem in the aux bay if you set it up. If you give one of them an internet connection by hand, add your
   own firewall rules for it first.
 - The appliance's own services are also behind `ufw`, which the installer
-  enables: inbound from the management and LAN subnets only. See
+  enables: inbound from the management and LAN subnets only, and nothing
+  from the NPU link. See
   [Install Requirements](../docs/install-requirements.md#firewall-ufw).
 - The firewall is off only if you switch it off (`mvp-wan-fw.sh disable`).
   Check it at any time:

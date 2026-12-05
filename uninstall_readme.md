@@ -21,8 +21,8 @@ ports keep running.
 - The udev rule and the NetworkManager file the installer added.
 - The LAN DHCP (Kea) configuration from this project, if an earlier one
   exists to put back; otherwise it is left in place.
-- The `ufw` rule for the LAN subnet and the `ufw` forwarding rule for the
-  LAN bridge.
+- The `ufw` rule for the LAN subnet, the `ufw` forwarding rule for the
+  LAN bridge and the two `ufw` rules for the NPU link (`mvmgmt0`).
 
 Copies of removed files that differed are kept in
 `/var/backups/xgs126-linux/uninstall-<date>`.

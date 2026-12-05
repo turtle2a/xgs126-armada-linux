@@ -50,9 +50,15 @@ Notes:
 - With NAT off the WAN firewall still stops hosts on the WAN side from
   starting connections to the LAN. For plain routing in both directions
   switch the WAN firewall off as well.
-- `ufw` lets in traffic from the management and LAN subnets only. The rules
-  and how to change them:
-  [Install Requirements](../docs/install-requirements.md#firewall-ufw).
+- Firewall (`ufw`): `install.sh` installs and enables it. Inbound is let in
+  from the management and LAN subnets only, LAN hosts are forwarded, and
+  the NPU link (`mvmgmt0`) is closed. To change a rule:
+
+      sudo ufw status numbered                  # 1. list the rules with their numbers
+      sudo ufw delete 4                         # 2. remove one (use the number shown)
+      sudo ufw allow in from 192.168.50.0/24    # 3. add your own
+
+  More in [Install Requirements](../docs/install-requirements.md#firewall-ufw).
 - Port 1 is the management port and is not changed by any script.
 - The start-up settings are in `/etc/xgs-mv7080.conf`; every setting is
   described at the top of `mv7080/mvp-bringup.sh`.
