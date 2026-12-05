@@ -68,6 +68,7 @@ Tested on one XGS 126.
 | Driver through DKMS, loaded at boot | Working |
 | Installer and uninstaller | Debian tested; dnf and yum not yet tested |
 | WAN firewall, on by default | Working; not yet probed from an outside host |
+| Host firewall (`ufw`), installed and enabled by the installer | Working: inbound from the management and LAN subnets only. [Rules and how to change them](docs/install-requirements.md#firewall-ufw) |
 | SFP ports F1 / F2 | Not working yet. 10G SFP+ modules do not link with this project, even where a vendor compatibility table lists them (tested: Finisar FTLX8571D3BCL-FC, Mellanox MFM1T02A-SR). Do not buy modules for it yet; see [TODO.md](TODO.md) |
 | PoE ports as LAN or WAN ports | Working (tested so far: PoE 1 as LAN) |
 | Power over Ethernet on the PoE ports | Not yet confirmed |

@@ -13,7 +13,8 @@
 ## Optional scripts: switch the defaults off and set the network up yourself
 
 The standard install is a ready router: LAN bridge with a DHCP server, NAT
-out of the WAN port, WAN firewall, firewall acceleration. That is how
+out of the WAN port, WAN firewall, host firewall (`ufw`), firewall
+acceleration. That is how
 `install.sh` leaves the appliance, and nothing here needs to be run for it.
 
 Each of these has an off switch. Use them only if you want to do that part
@@ -49,6 +50,9 @@ Notes:
 - With NAT off the WAN firewall still stops hosts on the WAN side from
   starting connections to the LAN. For plain routing in both directions
   switch the WAN firewall off as well.
+- `ufw` lets in traffic from the management and LAN subnets only. The rules
+  and how to change them:
+  [Install Requirements](../docs/install-requirements.md#firewall-ufw).
 - Port 1 is the management port and is not changed by any script.
 - The start-up settings are in `/etc/xgs-mv7080.conf`; every setting is
   described at the top of `mv7080/mvp-bringup.sh`.

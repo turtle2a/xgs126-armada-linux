@@ -11,12 +11,15 @@
 #   --replace-managed  replace installed files that differ from this folder
 #                      (the old ones are kept under /var/backups/xgs126-linux)
 #   --no-dhcp          leave the LAN DHCP server (Kea) alone
+# Firewall: ufw is installed and enabled with basic rules (management and LAN subnets in,
+# everything else in blocked). XGS_UFW=0 before the command leaves the firewall alone; the
+# other settings are listed at the "firewall (ufw)" step below.
 # Undo:  sudo /bin/sh uninstall.sh
 #
 # Packages installed when missing (names for apt; dnf and yum use their own):
 #   dkms build-essential linux-headers-<running kernel> kmod      (required)
 #   iproute2 procps busybox ethtool pciutils iptables nftables
-#   kea-dhcp4-server git gh curl tcpdump iperf3 net-tools bridge-utils
+#   kea-dhcp4-server git gh curl tcpdump iperf3 net-tools bridge-utils ufw
 # The same list as command lines is in docs/install-requirements.md.
 #
 # Nothing that is running is unloaded or restarted, apart from the LAN DHCP server
@@ -49,7 +52,7 @@ STAMP=$(date +%Y%m%d-%H%M%S)
 REPLACE_MANAGED=0
 LAN_DHCP=1
 STEP_NO=0
-STEP_TOTAL=6
+STEP_TOTAL=7
 WARNINGS=0
 APT_UPDATED=0
 
@@ -234,6 +237,8 @@ have tcpdump || add tcpdump
 have iperf3 || add iperf3
 have ifconfig || add net-tools
 have brctl || add bridge-utils
+# the firewall: part of the standard install (XGS_UFW=0 leaves it out; not next to an active firewalld)
+[ "${XGS_UFW:-1}" != 1 ] || systemctl is-active --quiet firewalld 2>/dev/null || have ufw || add ufw
 if [ -n "$PKGS" ]; then
 	if [ -z "$PM" ]; then
 		warn "no dnf, yum or apt-get here; install these yourself:$PKGS"
@@ -367,6 +372,87 @@ else
 fi
 [ ! -e /etc/xgs-accel-off ] || say "note: firewall acceleration stays off at boot while /etc/xgs-accel-off exists"
 [ ! -e /etc/xgs-nat-off ] || say "note: NAT stays off at boot while /etc/xgs-nat-off exists"
+
+step "firewall (ufw)"
+# ufw is installed and enabled here, and stays enabled at boot. Basic inbound rules by source
+# subnet, none tied to a port name: the management subnet(s) and the LAN subnet, plus forwarding
+# from the LAN bridge. Everything else inbound, including the WAN ports, is left to ufw's default
+# deny; outbound to its default allow. The WAN firewall (mvp-wan-fw.sh) is separate and stays on.
+#   XGS_UFW=0            leave the firewall alone (nothing installed, enabled or changed)
+#   XGS_UFW_MGMT_NET=    management subnet(s); default: the subnet of every port that is not an
+#                        NPU port and has an address now (so a USB Ethernet adapter needs no name)
+#   XGS_UFW_LAN_NETS=    LAN subnet(s); default: the LAN bridge's; "none" adds no LAN rule
+#   XGS_UFW_FORCE=1      enable ufw even when no management subnet was found
+# a.b.c.d/p -> network/p
+xgs_net_of() {
+	IFS=./ read -r a b c d p <<XGSNET
+$1
+XGSNET
+	case "$a$b$c$d$p" in *[!0-9]* | '') return 1 ;; esac
+	[ "$p" -ge 1 ] && [ "$p" -le 32 ] || return 1
+	n=$(( ((a << 24) | (b << 16) | (c << 8) | d) & ((0xffffffff << (32 - p)) & 0xffffffff) ))
+	echo "$(( (n >> 24) & 255 )).$(( (n >> 16) & 255 )).$(( (n >> 8) & 255 )).$(( n & 255 ))/$p"
+}
+# LAN bridge name and its subnet, from /etc/xgs-mv7080.conf or the defaults
+xgs_lan_br() { ( set +eu; [ -r /etc/xgs-mv7080.conf ] && . /etc/xgs-mv7080.conf; echo "${MVP_LAN_BR:-br-lan}" ) 2>/dev/null; }
+xgs_lan_net() {
+	net=$(ip -o -4 route show dev "$(xgs_lan_br)" scope link 2>/dev/null | awk 'NR==1{print $1}')
+	[ -n "$net" ] || net=$(xgs_net_of "$( ( set +eu; [ -r /etc/xgs-mv7080.conf ] && . /etc/xgs-mv7080.conf; echo "${MVP_LAN_ADDR:-10.4.4.10/28}" ) 2>/dev/null )") || net=
+	echo "$net"
+}
+ufw_active() { ufw status 2>/dev/null | grep -q '^Status: active'; }
+ufw_mgmt_nets() {
+	if [ -n "${XGS_UFW_MGMT_NET:-}" ]; then
+		echo "$XGS_UFW_MGMT_NET"
+		return 0
+	fi
+	lan_br=$(xgs_lan_br)
+	ip -o -4 route show scope link 2>/dev/null | while read -r net _ dev _; do
+		case $dev in lo | mvp* | mvmgmt* | "$lan_br" | br-lan* | docker* | virbr* | veth* | tun* | tap* | wg*) continue ;; esac
+		case $net in 169.254.* | *[!0-9./]* | '') continue ;; esac
+		echo "$net"
+	done | sort -u
+}
+UFW_MGMT_OK=0
+ufw_rules() {
+	for mgmt_net in $(ufw_mgmt_nets); do
+		case $mgmt_net in *[!0-9./]*) warn "ufw: skipping invalid management subnet $mgmt_net"; continue ;; esac
+		if ufw allow in from "$mgmt_net" >/dev/null; then
+			say "ufw: allow in from $mgmt_net (management subnet)"
+			UFW_MGMT_OK=1
+		fi
+	done
+	[ "$UFW_MGMT_OK" = 1 ] || warn "ufw: no management subnet found (no port outside the NPU has an address); set XGS_UFW_MGMT_NET=<subnet> and run the installer again"
+	lan_nets=${XGS_UFW_LAN_NETS:-$(xgs_lan_net)}
+	if [ "$lan_nets" != none ]; then
+		for net in $lan_nets; do
+			case $net in *[!0-9./]*) warn "ufw: skipping invalid LAN subnet $net"; continue ;; esac
+			if ufw allow in from "$net" >/dev/null; then say "ufw: allow in from $net (LAN subnet)"; fi
+		done
+	fi
+	# ufw drops forwarded traffic by default: let the LAN bridge out
+	lan_br=$(xgs_lan_br)
+	if ufw route allow in on "$lan_br" >/dev/null; then say "ufw: forwarding allowed from $lan_br"; fi
+}
+if [ "${XGS_UFW:-1}" != 1 ]; then
+	say "skipped (XGS_UFW=${XGS_UFW:-}); the firewall is left as it is"
+elif systemctl is-active --quiet firewalld 2>/dev/null; then
+	warn "firewalld is active; ufw is not enabled next to it. The firewall rules are yours to set"
+elif ! have ufw; then
+	warn "ufw is not installed: the appliance's own services are not firewalled (the WAN firewall still closes the WAN ports)"
+elif ufw_active; then
+	say "ufw is already active: adding the basic rules"
+	ufw_rules
+else
+	# the allow rules go in first, so a session from the management or the LAN subnet survives the enable
+	ufw_rules
+	if [ "$UFW_MGMT_OK" = 1 ] || [ "${XGS_UFW_FORCE:-0}" = 1 ]; then
+		if ufw --force enable >/dev/null; then say "ufw enabled (also at boot)"; fi
+		systemctl enable ufw.service >/dev/null 2>&1 || true
+	else
+		warn "ufw NOT enabled: without a management rule it could lock you out. Set XGS_UFW_MGMT_NET=<subnet>, or XGS_UFW_FORCE=1 to enable anyway"
+	fi
+fi
 
 # Name resolution for the appliance itself (git, package updates over SSH).
 # /etc/resolv.conf must name at least one DNS server other than this host.

@@ -184,6 +184,35 @@ elif [ -d "$XGS_ROOT" ]; then
 	say "to remove these too (copies are kept): sudo /bin/sh $SCRIPT_DIR/uninstall.sh --remove-all"
 fi
 
+# Firewall: the LAN rule and the LAN forwarding rule go. ufw stays enabled and the management
+# subnet rule stays, so a remote session is not cut off.
+# a.b.c.d/p -> network/p
+xgs_net_of() {
+	IFS=./ read -r a b c d p <<XGSNET
+$1
+XGSNET
+	case "$a$b$c$d$p" in *[!0-9]* | '') return 1 ;; esac
+	[ "$p" -ge 1 ] && [ "$p" -le 32 ] || return 1
+	n=$(( ((a << 24) | (b << 16) | (c << 8) | d) & ((0xffffffff << (32 - p)) & 0xffffffff) ))
+	echo "$(( (n >> 24) & 255 )).$(( (n >> 16) & 255 )).$(( (n >> 8) & 255 )).$(( n & 255 ))/$p"
+}
+# LAN bridge name and its subnet, from /etc/xgs-mv7080.conf or the defaults
+xgs_lan_br() { ( set +eu; [ -r /etc/xgs-mv7080.conf ] && . /etc/xgs-mv7080.conf; echo "${MVP_LAN_BR:-br-lan}" ) 2>/dev/null; }
+xgs_lan_net() {
+	net=$(ip -o -4 route show dev "$(xgs_lan_br)" scope link 2>/dev/null | awk 'NR==1{print $1}')
+	[ -n "$net" ] || net=$(xgs_net_of "$( ( set +eu; [ -r /etc/xgs-mv7080.conf ] && . /etc/xgs-mv7080.conf; echo "${MVP_LAN_ADDR:-10.4.4.10/28}" ) 2>/dev/null )") || net=
+	echo "$net"
+}
+if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q '^Status: active'; then
+	say "firewall (ufw)"
+	for net in ${XGS_UFW_LAN_NETS:-$(xgs_lan_net)}; do
+		case $net in none | *[!0-9./]*) continue ;; esac
+		if ufw delete allow in from "$net" >/dev/null 2>&1; then say "removed the ufw rule for the LAN subnet $net"; fi
+	done
+	if ufw route delete allow in on "$(xgs_lan_br)" >/dev/null 2>&1; then say "removed the ufw forwarding rule for $(xgs_lan_br)"; fi
+	say "ufw stays enabled and the management subnet rule is kept (see: sudo ufw status numbered)"
+fi
+
 echo ""
 if [ -d /sys/module/mv7080_probe ]; then
 	say "done. The driver and the ports keep running until the appliance is powered off."

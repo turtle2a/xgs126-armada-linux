@@ -14,6 +14,7 @@ Newest first. One line per change.
 - Optional scripts: DHCP on/off, NAT on/off, port roles, acceleration on/off.
 - `xgs-repo-update.sh` to update from GitHub.
 - WAN firewall on every WAN port, on by default, with an off switch.
+- Host firewall: `install.sh` installs and enables `ufw` with basic rules (management and LAN subnets in, LAN forwarding).
 - `uninstall.sh --remove-all` for a clean start before a new install.
 - Documents: install and boot loader requirements, port layout, network schematic.
 - Validated on Debian 13; Linux Mint 22.3 in test.

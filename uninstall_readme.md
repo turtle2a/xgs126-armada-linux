@@ -21,6 +21,8 @@ ports keep running.
 - The udev rule and the NetworkManager file the installer added.
 - The LAN DHCP (Kea) configuration from this project, if an earlier one
   exists to put back; otherwise it is left in place.
+- The `ufw` rule for the LAN subnet and the `ufw` forwarding rule for the
+  LAN bridge.
 
 Copies of removed files that differed are kept in
 `/var/backups/xgs126-linux/uninstall-<date>`.
@@ -32,6 +34,9 @@ Copies of removed files that differed are kept in
   `/etc/xgs-nat-off`, `/etc/xgs-wan-fw-off`, `/etc/xgs-accel-off`.
 - Logs in `/var/log` and the backups in `/var/backups/xgs126-linux`.
 - NetworkManager files you made yourself, and the USB Ethernet adapter.
+- The firewall: `ufw` stays installed and enabled, and the rule for the
+  management subnet is kept, so a remote session is not cut off. See
+  `sudo ufw status numbered`.
 
 ## Installing again
 

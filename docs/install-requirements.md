@@ -75,13 +75,13 @@ Debian, Ubuntu, Mint:
     sudo apt-get update
     sudo apt-get install -y dkms build-essential linux-headers-$(uname -r) kmod \
         iproute2 procps busybox ethtool pciutils iptables nftables \
-        kea-dhcp4-server git gh curl tcpdump iperf3 net-tools bridge-utils
+        kea-dhcp4-server git gh curl tcpdump iperf3 net-tools bridge-utils ufw
 
-Fedora, RHEL type (dkms comes from EPEL on RHEL):
+Fedora, RHEL type (dkms and ufw come from EPEL on RHEL):
 
     sudo dnf install -y dkms gcc make binutils kernel-devel-$(uname -r) kmod \
         iproute iproute-tc procps-ng busybox ethtool pciutils iptables nftables \
-        kea git gh curl tcpdump iperf3 net-tools bridge-utils
+        kea git gh curl tcpdump iperf3 net-tools bridge-utils ufw
 
 ## 2. Install
 
@@ -114,6 +114,63 @@ The driver loads at the next full power-off and power-on; a reboot is not
 enough. Then check:
 
     sudo /bin/sh /usr/local/xgs126/linux/scripts/mv7080/accel.sh show
+
+## Firewall (ufw)
+
+`ufw` is part of the standard install. `install.sh` installs it if it is
+missing, adds the basic rules below and enables it, so it is also on at
+every boot. It works next to the WAN firewall of this project
+(`mvp-wan-fw.sh`), which stays on.
+
+To install it yourself first (the installer does this when `ufw` is missing):
+
+    # Debian, Ubuntu, Mint
+    sudo apt-get update
+    sudo apt-get install -y ufw
+
+    # Fedora
+    sudo dnf install -y ufw
+
+    # RHEL type (ufw comes from EPEL)
+    sudo dnf install -y epel-release
+    sudo dnf install -y ufw
+
+Fedora and the RHEL type run `firewalld` by default. The installer does not
+run two firewalls: with `firewalld` active it leaves the firewall alone and
+warns. To use `ufw` there, run `sudo systemctl disable --now firewalld`
+first, then the installer.
+
+The basic rules:
+
+    sudo ufw allow in from 10.1.1.0/28     # management subnet
+    sudo ufw allow in from 10.4.4.0/28     # LAN subnet
+    sudo ufw route allow in on br-lan      # LAN hosts out through the appliance
+
+- The management subnet is found by the installer: the subnet of every port
+  that is not an NPU port and has an address when it runs. No port name is
+  assumed, so a USB Ethernet adapter is handled like an onboard port. The
+  port is only read, never configured. `10.1.1.0/28` is the test appliance's.
+- If no such port has an address, the installer adds no management rule,
+  warns, and does not enable `ufw` (so it cannot lock you out). Run it again
+  with the subnet: `sudo XGS_UFW_MGMT_NET=<subnet> /bin/sh install.sh`.
+- The LAN subnet and the bridge name come from `/etc/xgs-mv7080.conf`
+  (`MVP_LAN_ADDR`, `MVP_LAN_BR`), or the defaults shown.
+- The first two rules go by source subnet and are not tied to a port name
+  or a service port: ssh on the standard port 22, or on any other port, is
+  reachable from those two subnets only.
+- `ufw` blocks all other inbound traffic by default, which includes the WAN
+  ports, and allows outbound traffic by default. No other rules are needed.
+- To leave the firewall alone: `sudo XGS_UFW=0 /bin/sh install.sh`.
+
+To change a rule, for example to allow a different subnet:
+
+    sudo ufw status numbered                  # 1. list the rules with their numbers
+    sudo ufw delete 2                         # 2. remove one (use the number shown)
+    sudo ufw allow in from 192.168.50.0/24    # 3. add your own
+
+The changes last across restarts. Do not remove the rule for the subnet you
+are logged in from. If you change the LAN subnet, replace the LAN rule the
+same way.
 
 ## Ports after install
 
