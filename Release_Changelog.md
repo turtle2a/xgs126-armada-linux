@@ -5,6 +5,12 @@
 
 Newest first. One line per change.
 
+## Unreleased
+
+- Port roles: a manual port can be given a fixed address, gateway and DNS servers (`mvp-port-role.sh <port> manual --addr ... --gw ... --dns ...`), kept across power-ons.
+- A manual port can be the NAT port; clients on a manual port with its own address go out of the NAT port.
+- WAN firewall also closes a manual port that is the NAT port or has a gateway.
+
 ## alpha-1.0
 
 - Armada NPU driver, built with DKMS and loaded at boot.

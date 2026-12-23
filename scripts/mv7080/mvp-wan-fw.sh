@@ -14,14 +14,17 @@
 # only replies to connections started from the LAN. IPv4 and IPv6. Packets
 # from the WAN that claim a LAN source address are dropped as forged.
 # WAN ports are MVP_WAN_PORTS in /etc/xgs-mv7080.conf ("mvp3 mvp1"), as set by
-# mvp-port-role.sh. mvp-bringup.sh runs "start" at boot unless MVP_WAN_FW=0 or
-# /etc/xgs-wan-fw-off exists. To let a service in from the WAN, add your own
-# accept rule to the chain XGS-WAN-IN (or XGS-WAN-FWD for a forwarded port).
+# mvp-port-role.sh, and the manual ports it lists in MVP_WAN_FW_EXTRA (a manual
+# port that is the NAT port or has a gateway). mvp-bringup.sh runs "start" at
+# boot unless MVP_WAN_FW=0 or /etc/xgs-wan-fw-off exists. To let a service in
+# from the WAN, add your own accept rule to the chain XGS-WAN-IN (or
+# XGS-WAN-FWD for a forwarded port).
 set -u
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 OFF=/etc/xgs-wan-fw-off
 [ -r /etc/xgs-mv7080.conf ] && . /etc/xgs-mv7080.conf
 WAN_PORTS=${MVP_WAN_PORTS:-"mvp3 mvp1"}
+WAN_PORTS=$(echo $WAN_PORTS ${MVP_WAN_FW_EXTRA:-})
 LAN_ADDR=${MVP_LAN_ADDR:-10.4.4.10/28}
 log() { echo "mvp-wan-fw: $*"; logger -t xgs-mv7080-fw "$*" 2>/dev/null; }
 

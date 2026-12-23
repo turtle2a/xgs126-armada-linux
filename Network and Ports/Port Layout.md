@@ -54,7 +54,9 @@ internet as your only protection.
   client are let through. IPv4 and IPv6.
 - A port made a WAN port with `mvp-port-role.sh <port> wan` is firewalled as
   well.
-- Not firewalled: a port with the role `manual`, the USB Ethernet
+- A port with the role `manual` that is the NAT port or has a gateway is
+  firewalled in the same way.
+- Not firewalled: any other port with the role `manual`, the USB Ethernet
   adapter, and the 4G/LTE modem in the aux bay if you set it up. If you give one of them an internet connection by hand, add your
   own firewall rules for it first.
 - The appliance's own services are also behind `ufw`, which the installer
@@ -94,7 +96,8 @@ can be set up by hand. See
 | Port becomes a WAN port | `mvp-port-role.sh <port> wan` | Address by DHCP, closed to connections from outside |
 | Port becomes a LAN port | `mvp-port-role.sh <port> lan` | Joins `br-lan`, DHCP served |
 | Port left for manual settings | `mvp-port-role.sh <port> manual` | Up, no address, not in the bridge |
-| NAT out of another port | `mvp-port-role.sh nat <port>` | NAT follows that WAN port |
+| Fixed address on a port | `mvp-port-role.sh <port> manual --addr <address/prefix> [--gw <gateway>] [--dns <server,...>]` | Address kept across power-ons; with a gateway the port is closed to connections from outside |
+| NAT out of another port | `mvp-port-role.sh nat <port>` | NAT follows that WAN or manual port |
 | NAT off | `mvp-nat-ctl.sh disable` | Plain routing; WAN firewall still on |
 | LAN DHCP server off | `kea-lan-ctl.sh disable` | LAN hosts need their own addresses |
 | WAN firewall off | `mvp-wan-fw.sh disable` | WAN ports are open |

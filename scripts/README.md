@@ -29,7 +29,7 @@ the default back.
 | LAN DHCP server | `kea-lan-ctl.sh disable` | Kea is stopped and stays off. The LAN bridge and its address stay. | Give LAN hosts fixed addresses, or run your own DHCP server. |
 | NAT | `mvp-nat-ctl.sh disable` | The NAT rules are removed and stay off. The appliance still routes between LAN and WAN, without translating. | Your own NAT rules, or routes on the upstream router back to the LAN network. |
 | WAN firewall | `mvp-wan-fw.sh disable` | The WAN ports are no longer filtered. | Your own firewall rules. Do this only on a trusted network. |
-| A port's role | `mvp-port-role.sh <port> manual` | The port is raised and otherwise left alone: not in the bridge, no DHCP client. | Address and rules for that port, in your system's own network tool. |
+| A port's role | `mvp-port-role.sh <port> manual` | The port is raised and otherwise left alone: not in the bridge, no DHCP client. With `--addr`, `--gw` and `--dns` the script sets a fixed address, gateway and DNS servers and keeps them across power-ons. | Without those options: address and rules for that port, in your system's own network tool. |
 | Firewall acceleration | `accel.sh disable` | Traffic is forwarded by Linux instead of the NPU. | Nothing; slower and uses the CPU. |
 
 From the project folder, for example:

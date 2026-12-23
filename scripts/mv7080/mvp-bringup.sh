@@ -19,6 +19,8 @@
 #        NAT port (see mvp-nat.sh). MVP_ACCEL=0 (or the file /etc/xgs-accel-off) leaves the
 #        NPU firewall acceleration off. MVP_WAN_FW=0 (or the file /etc/xgs-wan-fw-off)
 #        leaves the WAN firewall off (see mvp-wan-fw.sh).
+#        Manual ports get the address, gateway and DNS stored for them by
+#        mvp-port-role.sh (MVP_MANUAL_APPLY=0 leaves them unset).
 #        All of these can be set in /etc/xgs-mv7080.conf.
 set -u
 [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
@@ -135,6 +137,11 @@ fi
 # MVP_WAN_FW=0 or the file /etc/xgs-wan-fw-off leaves it off (mvp-wan-fw.sh disable|enable).
 if [ "$#" -eq 0 ] && [ "${MVP_WAN_FW:-1}" = 1 ] && [ -f "$HERE/mvp-wan-fw.sh" ]; then
 	sh "$HERE/mvp-wan-fw.sh" start || log "WAN firewall not applied"
+fi
+# Manual ports: the address, gateway and DNS stored by mvp-port-role.sh are set again.
+# Ports with nothing stored are left alone.
+if [ "$#" -eq 0 ] && [ "${MVP_MANUAL_APPLY:-1}" = 1 ] && [ -f "$HERE/mvp-port-role.sh" ]; then
+	sh "$HERE/mvp-port-role.sh" apply || log "manual port settings not applied"
 fi
 # Firewall acceleration (NPU fast path) on at start-up. MVP_ACCEL=0 or the file
 # /etc/xgs-accel-off leaves it off; "accel.sh enable|disable" changes it at runtime.
