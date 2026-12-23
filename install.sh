@@ -57,10 +57,35 @@ WARNINGS=0
 APT_UPDATED=0
 
 say() { echo "xgs126-install: $*"; }
-warn() { echo "xgs126-install: WARNING: $*" >&2; WARNINGS=$((WARNINGS + 1)); }
+# a warning is shown when it happens and listed again at the end
+WARN_LIST=
+warn() {
+	echo "xgs126-install: WARNING: $*" >&2
+	WARNINGS=$((WARNINGS + 1))
+	WARN_LIST="$WARN_LIST
+  - $*"
+}
 fail() { echo "xgs126-install: ERROR: $*" >&2; exit 1; }
+# any stop before the end says so, and where: the scroll above it can be long
+STEP_TITLE=
+on_exit() {
+	rc=$?
+	[ -z "${TMP:-}" ] || rm -rf "$TMP"
+	# 64 = wrong usage or --help: the usage text is the whole answer
+	if [ "$rc" -ne 0 ] && [ "$rc" -ne 64 ]; then
+		echo "" >&2
+		if [ "$STEP_NO" = 0 ]; then
+			echo "xgs126-install: *** INSTALL NOT COMPLETED: stopped before the first step ***" >&2
+		else
+			echo "xgs126-install: *** INSTALL NOT COMPLETED: stopped in step $STEP_NO of $STEP_TOTAL ($STEP_TITLE) ***" >&2
+		fi
+		echo "xgs126-install: the steps after it were not done. Fix the error shown above and run the installer again." >&2
+	fi
+}
+trap on_exit EXIT
 step() {
 	STEP_NO=$((STEP_NO + 1))
+	STEP_TITLE=$*
 	echo ""
 	echo "xgs126-install: [$STEP_NO/$STEP_TOTAL] $* ($(date +%H:%M:%S))"
 }
@@ -123,7 +148,7 @@ pkg_install() {
 	if [ "$PM_KIND" = apt ]; then
 		if [ "$APT_UPDATED" = 0 ]; then
 			APT_UPDATED=1
-			"$PM" update -q || say "apt-get update failed (continuing with the lists already present)"
+			"$PM" update -q || say "apt-get update failed (no internet connection?); continuing with the package lists already present"
 		fi
 		DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a "$PM" install -y --no-install-recommends \
 			-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
@@ -148,7 +173,6 @@ if ! have_npu; then
 fi
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/xgs126-install.XXXXXX")
-trap 'rm -rf "$TMP"' EXIT
 trap 'exit 1' HUP INT TERM
 manifest > "$TMP/manifest"
 
@@ -203,9 +227,10 @@ fi
 if [ -n "$PKGS" ]; then
 	[ -n "$PM" ] || fail "no dnf, yum or apt-get here; install these yourself and run again:$PKGS"
 	say "installing build requirements:$PKGS"
+	say "these are downloaded with $PM_KIND: an internet connection is needed"
 	# shellcheck disable=SC2086
 	pkg_install $PKGS ||
-		fail "could not install:$PKGS (on RHEL-type systems dkms comes from EPEL; the kernel headers must match the running kernel $KVER)"
+		fail "could not download or install:$PKGS (check the internet connection; on RHEL-type systems dkms comes from EPEL; the kernel headers must match the running kernel $KVER)"
 else
 	say "build requirements already present (dkms, compiler, kernel headers)"
 fi
@@ -244,10 +269,11 @@ if [ -n "$PKGS" ]; then
 		warn "no dnf, yum or apt-get here; install these yourself:$PKGS"
 	else
 		say "installing runtime requirements and tools:$PKGS"
+		say "these are downloaded with $PM_KIND: an internet connection is needed"
 		# shellcheck disable=SC2086
 		if ! pkg_install $PKGS; then
 			for p in $PKGS; do
-				pkg_install "$p" || warn "could not install $p"
+				pkg_install "$p" || warn "could not download or install $p (no internet connection?)"
 			done
 		fi
 	fi
@@ -498,5 +524,5 @@ else
 fi
 say "status after start-up: sudo /bin/sh $XGS_ROOT/scripts/mv7080/accel.sh show"
 say "settings (ports, NAT, acceleration): /etc/xgs-mv7080.conf, described at the top of $XGS_ROOT/scripts/mv7080/mvp-bringup.sh"
-[ "$WARNINGS" = 0 ] || say "$WARNINGS warning(s) above need attention"
+[ "$WARNINGS" = 0 ] || say "$WARNINGS warning(s) need attention:$WARN_LIST"
 exit 0

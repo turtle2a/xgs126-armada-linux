@@ -10,6 +10,7 @@ Newest first. One line per change.
 - Port roles: a manual port can be given a fixed address, gateway and DNS servers (`mvp-port-role.sh <port> manual --addr ... --gw ... --dns ...`), kept across power-ons.
 - A manual port can be the NAT port; clients on a manual port with its own address go out of the NAT port.
 - WAN firewall also closes a manual port that is the NAT port or has a gateway.
+- Installer: says when packages are downloaded and need an internet connection, ends with a clear "INSTALL NOT COMPLETED" line and the step it stopped in if it cannot finish, and lists its warnings again at the end.
 
 ## alpha-1.0
 
